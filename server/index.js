@@ -38,8 +38,13 @@ function toSeconds(t) {
 }
 
 function hoursText(sec) {
-  const v = Number(sec) / 3600;
-  return Number.isInteger(v) ? String(v) : v.toFixed(1);
+  return (Number(sec) / 3600).toFixed(2);
+}
+
+function percentText(progress, target) {
+  const t = Number(target);
+  if (!t) return '0.00';
+  return Math.min(100, (Number(progress) / t) * 100).toFixed(2);
 }
 
 function formatTarget(metric, value) {
@@ -49,9 +54,10 @@ function formatTarget(metric, value) {
 }
 
 function formatProgress(metric, progress, target) {
+  const pct = percentText(progress, target);
   return metric === 'time_seconds'
-    ? `${hoursText(progress)} / ${hoursText(target)} ชั่วโมง`
-    : `${Number(progress).toLocaleString()} / ${Number(target).toLocaleString()} Pearls`;
+    ? `${hoursText(progress)} / ${hoursText(target)} ชม. (${pct}%)`
+    : `${Number(progress).toLocaleString()} / ${Number(target).toLocaleString()} Pearls (${pct}%)`;
 }
 
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
