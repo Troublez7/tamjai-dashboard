@@ -543,11 +543,15 @@ client.on('interactionCreate', async (interaction) => {
 client.on('messageCreate', async (message) => {
   try {
     if (message.author?.bot && !message.webhookId) return;
+    console.log(`📩 Message received from channel: ${message.channelId}`);
     const { data: worker, error: workerError } = await supabase
       .from('workers').select('id, owner_id, name, active')
       .eq('discord_channel_id', message.channelId).eq('active', true).maybeSingle();
     if (workerError) throw workerError;
-    if (!worker) return;
+    if (!worker) {
+  console.log(`⚠️ No worker found for channel ${message.channelId}`);
+  return;
+}
     if (!message.content && message.embeds.length === 0) return;
 
     const report = parseReport(message);
