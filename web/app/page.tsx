@@ -507,7 +507,7 @@ export default function Home() {
                 aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}>
                 <div style={{ width: '0%' }} />
               </div>
-              <small>รอคำสั่งซื้อ · 0%</small>
+              <small>รอคำสั่งซื้อ (0.00%)</small>
             </article>
           ) : (
             <div className={styles.list} style={{ gridTemplateColumns: '1fr' }}>
@@ -522,8 +522,8 @@ export default function Home() {
                     <div style={{ width: `${b.pct}%` }} />
                   </div>
                   <small>
-                    {b.text} · {b.pct}%
-                    {b.count > 1 && ` · รวม ${b.count} ออเดอร์`}
+                    {b.text} ({b.pct.toFixed(2)}%)
+                    {b.count > 1 && ` (รวม ${b.count} ออเดอร์)`}
                   </small>
                 </article>
               ))}
