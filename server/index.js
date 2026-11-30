@@ -38,6 +38,11 @@ function toSeconds(t) {
 }
 
 function hoursText(sec) {
+  const v = Number(sec) / 3600;
+  return Number.isInteger(v) ? String(v) : v.toFixed(2);
+}
+
+function hoursText2(sec) {
   return (Number(sec) / 3600).toFixed(2);
 }
 
@@ -56,9 +61,10 @@ function formatTarget(metric, value) {
 function formatProgress(metric, progress, target) {
   const pct = percentText(progress, target);
   return metric === 'time_seconds'
-    ? `${hoursText(progress)} / ${hoursText(target)} ชม. (${pct}%)`
+    ? `${hoursText2(progress)} / ${hoursText2(target)} ชม. (${pct}%)`
     : `${Number(progress).toLocaleString()} / ${Number(target).toLocaleString()} Pearls (${pct}%)`;
 }
+
 
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false }
@@ -561,6 +567,12 @@ client.on('messageCreate', async (message) => {
     if (!message.content && message.embeds.length === 0) return;
 
     const report = parseReport(message);
+
+    // ข้ามตาที่อ่านผลไม่ได้ (unknown)
+    if (!['victory', 'defeat'].includes(report.result)) {
+      console.log(`⏭️ Skipped report (result=${report.result}) from worker ${worker.name}`);
+      return;
+    }
     const screenshotUrl = await persistScreenshot(report.screenshot_url, worker.owner_id, report.source_message_id);
 
     const { error } = await supabase.from('match_reports').upsert({
