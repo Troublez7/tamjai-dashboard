@@ -446,11 +446,8 @@ export default function Home() {
   const playCount = current ? (current.playCount ?? loadedPlays) : null;
   const paid = orders.filter(o => ['active', 'completed'].includes(o.status));
   const pending = orders.filter(o => ['pending_payment', 'pending_review'].includes(o.status)).length;
-    type Bar = { key: string; title: string; text: string; pct: number; done: boolean; count: number };
-  const hours = (sec: number) => {
-    const v = sec / 3600;
-    return Number.isInteger(v) ? String(v) : v.toFixed(1);
-  };
+      type Bar = { key: string; title: string; text: string; pct: number; done: boolean; count: number };
+  const hours = (sec: number) => (sec / 3600).toFixed(2);
   const bars: Bar[] = [];
   const addBar = (key: string, title: string, list: Order[], fmt: (n: number) => string, unit: string) => {
     if (list.length === 0) return;
@@ -460,13 +457,14 @@ export default function Home() {
       key,
       title: `${title} ${fmt(t)}${unit}`,
       text: `${fmt(p)} / ${fmt(t)}${unit}`,
-      pct: t > 0 ? Math.max(0, Math.min(100, Math.floor((p / t) * 100))) : 0,
+      pct: t > 0 ? Math.max(0, Math.min(100, (p / t) * 100)) : 0,
       done: list.every(o => o.status === 'completed'),
       count: list.length,
     });
   };
   addBar('pearls', 'Summer Pearls', paid.filter(o => o.metric !== 'time_seconds'), n => n.toLocaleString(), '');
   addBar('time', 'เหมาฟาร์ม', paid.filter(o => o.metric === 'time_seconds'), hours, ' ชม.');
+
 
   return (
     <main className={styles.page}>
