@@ -153,14 +153,14 @@ async function updateTimeProgress(worker, report) {
 }
 
 // --- ฟังก์ชันสร้างแผงควบคุมในห้องงาน ---
-function createControlPanel(orderCode, pkgName, targetText) { {
+function createControlPanel(orderCode, pkgName, targetText) {
   const embed = new EmbedBuilder()
     .setColor('#00E676')
     .setTitle(`🎮 ออเดอร์ [${orderCode}] - กำลังดำเนินการ`)
     .setDescription('ระบบฟาร์ม Macro กำลังดำเนินการ (ปลอดภัย 100% ไร้สคริปต์)')
     .addFields(
       { name: '📦 แพ็กเกจ', value: pkgName, inline: true },
-      { name: '🎯 เป้าหมาย', value: `${target} หน่วย`, inline: true },
+      { name: '🎯 เป้าหมาย', value: targetText, inline: true },
       { name: '📊 สถานะ', value: '🟢 ฟาร์มปกติ (Active)', inline: true },
       { name: '⏸️ สิทธิ์การพัก', value: 'โควตาพักได้ 3 ครั้ง (ไม่เกิน 24 ชม.)', inline: false }
     )
