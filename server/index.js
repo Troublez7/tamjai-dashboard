@@ -25,7 +25,8 @@ const required = [
   'SUPABASE_URL',
   'SUPABASE_SERVICE_ROLE_KEY',
   'STRIPE_SECRET_KEY',
-  'STRIPE_WEBHOOK_SECRET'
+  'STRIPE_WEBHOOK_SECRET',
+  'EASYSLIP_API_KEY'
 ];
 for (const key of required) if (!process.env[key]) throw new Error(`Missing ${key} in .env`);
 
@@ -86,6 +87,94 @@ const PACKAGES = {
   pkg_pearl_5k: { name: 'ฟาร์ม 5,000 Pearls', metric: 'summer_pearls', target: 5000, price: 230 },
   pkg_time_1d:  { name: 'เหมาฟาร์ม 1 วัน (24 ชม.)', metric: 'time_seconds', target: 86400, price: 69 }
 };
+
+// [SLIP] บัญชีรับเงินของร้าน (โอนตรงผ่านพร้อมเพย์/ธนาคาร)
+const SHOP_BANK = {
+  bankName: 'KBANK',
+  accountNumber: '-',
+  accountName: '-'
+};
+
+// [SLIP] ตรวจสลิปโอนเงินอัตโนมัติกับ EasySlip API v2
+async function verifySlip(buffer, fileName, expectedAmount, remark) {
+  const form = new FormData();
+  form.append('image', new Blob([buffer]), fileName || 'slip.jpg');
+  form.append('matchAmount', String(expectedAmount));
+  form.append('matchAccount', 'true');
+  form.append('checkDuplicate', 'true');
+  form.append('remark', remark);
+
+  const res = await fetch('https://api.easyslip.com/v2/verify/bank', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${process.env.EASYSLIP_API_KEY}` },
+    body: form
+  });
+  const json = await res.json().catch(() => null);
+  return { status: res.status, json };
+}
+
+// [SLIP] ยืนยันสลิปของออเดอร์ แล้วปลดเป็น active
+async function settleTransferOrder(order, message) {
+  const pkg = Object.values(PACKAGES).find(p => p.name === order.package_name);
+  if (!pkg) return message.reply('❌ ไม่พบแพ็กเกจของออเดอร์นี้');
+
+  const attachment = message.attachments.find(a => (a.contentType || '').startsWith('image/'));
+  if (!attachment) return;
+
+  const imgRes = await fetch(attachment.url);
+  if (!imgRes.ok) return message.reply('❌ ดาวน์โหลดรูปสลิปไม่สำเร็จ กรุณาส่งใหม่อีกครั้ง');
+  const buffer = Buffer.from(await imgRes.arrayBuffer());
+
+  const { status, json } = await verifySlip(buffer, attachment.name, pkg.price, `Order ${order.order_code}`);
+
+  if (!json?.success) {
+    console.error('❌ EasySlip error:', status, JSON.stringify(json?.error || json));
+    if (status === 401 || status === 403) {
+      return message.reply('⚠️ ระบบตรวจสลิปมีปัญหาเรื่องคีย์ API กรุณาแจ้งแอดมิน');
+    }
+    return message.reply('❌ ตรวจสลิปไม่ผ่าน กรุณาส่งรูปสลิปที่เห็น QR Code ชัดเจนอีกครั้ง');
+  }
+
+  const d = json.data;
+  if (d.isDuplicate) return message.reply('⚠️ สลิปนี้เคยถูกใช้ยืนยันแล้ว กรุณาติดต่อแอดมิน');
+  if (!d.matchedAccount) return message.reply('❌ สลิปนี้ไม่ได้โอนเข้าบัญชีของร้าน กรุณาตรวจสอบอีกครั้ง');
+  if (d.isAmountMatched === false) {
+    return message.reply(`❌ ยอดในสลิปไม่ตรงกับออเดอร์ (ต้องชำระ ${pkg.price} บาท)`);
+  }
+
+  const paidAt = d.rawSlip?.date ? new Date(d.rawSlip.date) : null;
+  if (paidAt && order.created_at && paidAt.getTime() < new Date(order.created_at).getTime() - 10 * 60 * 1000) {
+    return message.reply('❌ สลิปนี้เก่ากว่าออเดอร์ของคุณ กรุณาส่งสลิปของออเดอร์นี้');
+  }
+
+  const transRef = d.rawSlip?.transRef;
+  if (!transRef) return message.reply('❌ อ่านเลขอ้างอิงธุรกรรมจากสลิปไม่ได้ กรุณาติดต่อแอดมิน');
+
+  const { data: updated, error } = await supabase.from('orders').update({
+    status: 'active',
+    payment_method: 'transfer',
+    slip_trans_ref: transRef,
+    slip_verified_at: new Date().toISOString(),
+    paid_at: new Date().toISOString()
+  }).eq('id', order.id).eq('status', 'pending_payment').select('id, order_code');
+
+  if (error) {
+    if (String(error.message).includes('duplicate')) {
+      return message.reply('⚠️ สลิปนี้ถูกใช้ยืนยันออเดอร์อื่นไปแล้ว กรุณาติดต่อแอดมิน');
+    }
+    console.error('❌ Order update error:', error.message);
+    return message.reply('❌ ยืนยันออเดอร์ไม่สำเร็จ กรุณาติดต่อแอดมิน');
+  }
+  if (!updated?.length) return message.reply('ℹ️ ออเดอร์นี้ได้รับการยืนยันไปแล้ว');
+
+  console.log(`💰 Slip verified: ${order.order_code} (${d.amountInSlip} THB, ref ${transRef})`);
+  await message.reply({
+    content: `✅ ได้รับยอด **${d.amountInSlip} บาท** แล้ว ออเดอร์ **${order.order_code}** พร้อมเริ่มงาน`,
+    allowed_mentions: { parse: [] }
+  });
+  const panel = createControlPanel(order.order_code, order.package_name, formatTarget(order.metric, order.target));
+  await message.channel.send({ embeds: [panel.embed], components: [panel.row] }).catch(() => {});
+}
 
 // --- ฟังก์ชันเดิมของ Tamjai ---
 async function persistScreenshot(url, ownerId, messageId) {
@@ -346,6 +435,12 @@ client.on('interactionCreate', async (interaction) => {
               description: 'ราคา 69 บาท (เล่นยาวๆ ทั้งวัน)',
               value: 'pkg_time_1d',
               emoji: '⏳'
+            },
+            {
+              label: 'โอนตรงพร้อมเพย์ (แนบสลิป)',
+              description: 'โอนเข้าบัญชีร้าน แล้วส่งรูปสลิปในห้องงาน',
+              value: 'pkg_transfer',
+              emoji: '🏦'
             }
           ])
       );
@@ -393,6 +488,8 @@ client.on('interactionCreate', async (interaction) => {
         .limit(1)
         .maybeSingle();
 
+      const isTransfer = selectedKey === 'pkg_transfer';
+
       // [PAY] บันทึกออเดอร์เป็น pending_payment (ยังไม่เริ่มงานจนกว่าจะจ่ายเงิน)
       const insertPayload = {
         order_code: orderCode,
@@ -402,7 +499,8 @@ client.on('interactionCreate', async (interaction) => {
         target: pkg.target,
         metric: pkg.metric,
         progress: 0,
-        status: 'pending_payment'
+        status: 'pending_payment',
+        payment_method: isTransfer ? 'transfer' : 'stripe'
       };
 
       if (defaultWorker) {
@@ -423,6 +521,25 @@ client.on('interactionCreate', async (interaction) => {
         return interaction.editReply({ content: '❌ สร้างออเดอร์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง' });
       }
       console.log(`✅ Order ${orderCode} saved (ID: ${savedOrder?.id}) รอชำระเงิน`);
+
+      // [SLIP] ออเดอร์โอนตรง: ส่งเลขบัญชีร้าน แล้วรอลูกค้าแนบสลิปในห้องนี้
+      if (isTransfer) {
+        if (!defaultWorker) {
+          await supabase.from('orders').update({ status: 'cancelled' }).eq('id', savedOrder.id);
+          await channel.delete().catch(() => {});
+          return interaction.editReply({ content: '❌ ยังไม่มีเครื่องฟาร์มที่เปิดใช้งาน กรุณาติดต่อแอดมิน' });
+        }
+        await channel.send({
+          content:
+            `👋 <@${interaction.user.id}> ห้องออเดอร์ **${orderCode}**\n` +
+            `📦 ${pkg.name}\n` +
+            `🏦 โอน **${pkg.price} บาท** เข้าบัญชี\n` +
+            `ธนาคาร: ${SHOP_BANK.bankName}\nเลขบัญชี: ${SHOP_BANK.accountNumber}\nชื่อบัญชี: ${SHOP_BANK.accountName}\n\n` +
+            `📎 เมื่อโอนแล้ว **แนบรูปสลิป** ส่งในห้องนี้ได้เลย ระบบจะตรวจและเปิดงานให้อัตโนมัติ`,
+          allowed_mentions: { users: [interaction.user.id] }
+        });
+        return interaction.editReply({ content: `✅ เปิดห้องงานของคุณแล้ว: <#${channel.id}> (รอแนบสลิป)` });
+      }
 
       // [PAY] สร้างรายการชำระเงิน PromptPay แล้วส่ง QR เข้าห้อง
       try {
@@ -555,7 +672,26 @@ client.on('interactionCreate', async (interaction) => {
 client.on('messageCreate', async (message) => {
   try {
     if (message.author?.bot && !message.webhookId) return;
-    console.log(`📩 Message received from channel: ${message.channelId}`);
+
+    // [SLIP] ลูกค้าแนบสลิปในห้องออเดอร์โอนตรง -> ตรวจอัตโนมัติ
+    const hasImage = [...message.attachments.values()].some(a => (a.contentType || '').startsWith('image/'));
+    if (hasImage) {
+      const { data: slipOrder } = await supabase
+        .from('orders')
+        .select('id, order_code, channel_id, package_name, target, metric, status, payment_method, created_at, customer_discord_id')
+        .eq('channel_id', message.channelId)
+        .eq('status', 'pending_payment')
+        .maybeSingle();
+
+      if (slipOrder) {
+        if (slipOrder.customer_discord_id && slipOrder.customer_discord_id !== message.author.id) {
+          return;
+        }
+        await settleTransferOrder(slipOrder, message);
+        return;
+      }
+    }
+
     const { data: worker, error: workerError } = await supabase
       .from('workers').select('id, owner_id, name, active')
       .eq('discord_channel_id', message.channelId).eq('active', true).maybeSingle();
