@@ -91,8 +91,8 @@ const PACKAGES = {
 // [SLIP] บัญชีรับเงินของร้าน (โอนตรงผ่านพร้อมเพย์/ธนาคาร)
 const SHOP_BANK = {
   bankName: 'KBANK',
-  accountNumber: '-',
-  accountName: '-'
+  accountNumber: '229-3-72570-8',
+  accountName: 'นาย โชติพัฒน์ จึงเจริญกิจ'
 };
 
 // [SLIP] ตรวจสลิปโอนเงินอัตโนมัติกับ EasySlip API v2
