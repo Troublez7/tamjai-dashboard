@@ -227,18 +227,35 @@ function buildCredentialsPrompt(orderCode) {
     .setColor('#FFFFFF')
     .setTitle('\ud83d\udd10 \u0e01\u0e23\u0e2d\u0e01\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e40\u0e01\u0e21')
     .setDescription(
-      '\u0e01\u0e14\u0e1b\u0e38\u0e48\u0e21\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e01\u0e23\u0e2d\u0e01 **ID** \u0e41\u0e25\u0e30 **PASSWORD**\n' +
-      '\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e08\u0e30\u0e16\u0e39\u0e01\u0e2a\u0e48\u0e07\u0e41\u0e1a\u0e1a\u0e2a\u0e48\u0e27\u0e19\u0e15\u0e31\u0e27 \u0e44\u0e21\u0e48\u0e1b\u0e23\u0e32\u0e01\u0e0f\u0e43\u0e19\u0e2b\u0e49\u0e2d\u0e07'
+      '\u0e01\u0e14\u0e1b\u0e38\u0e48\u0e21\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e01\u0e23\u0e2d\u0e01 **USERNAME** \u0e41\u0e25\u0e30 **PASSWORD**\n' +
+      '\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e08\u0e30\u0e16\u0e39\u0e01\u0e2a\u0e48\u0e07\u0e41\u0e1a\u0e1a\u0e2a\u0e48\u0e27\u0e19\u0e15\u0e31\u0e27 \u0e44\u0e21\u0e48\u0e1b\u0e23\u0e30\u0e01\u0e0f\u0e43\u0e19\u0e2b\u0e49\u0e2d\u0e07'
     )
     .setFooter({ text: `\u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c ${orderCode}` });
-  const row = new ActionRowBuilder().addComponents(
+
+  const userRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`open_creds_${orderCode}`)
-      .setLabel('\u0e01\u0e23\u0e2d\u0e01 ID / PASSWORD')
+      .setLabel('\u0e01\u0e23\u0e2d\u0e01 USERNAME / PASSWORD')
       .setStyle(ButtonStyle.Secondary)
       .setEmoji('\ud83d\udd10')
   );
-  return { embeds: [embed], components: [row] };
+  const adminRow = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId(`order_confirm_${orderCode}`)
+      .setLabel('\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19')
+      .setStyle(ButtonStyle.Secondary)
+      .setEmoji('\u2705'),
+    new ButtonBuilder()
+      .setLabel('\u0e40\u0e0a\u0e47\u0e04\u0e07\u0e32\u0e19')
+      .setStyle(ButtonStyle.Link)
+      .setURL('https://tamjai-dashboard.vercel.app/'),
+    new ButtonBuilder()
+      .setCustomId(`order_problem_${orderCode}`)
+      .setLabel('\u0e02\u0e49\u0e2d\u0e1c\u0e34\u0e14\u0e1e\u0e25\u0e32\u0e14')
+      .setStyle(ButtonStyle.Secondary)
+      .setEmoji('\u26a0\ufe0f')
+  );
+  return { embeds: [embed], components: [userRow, adminRow] };
 }
 
 async function getTicketCategory(guild) {
@@ -749,6 +766,49 @@ client.on('interactionCreate', async (interaction) => {
     }
 
     // 2. ลูกค้าเลือกแพ็กเกจจากเมนู
+    // --- แอดมินกดยืนยัน เริ่มงานได้ ---
+    if (interaction.isButton() && interaction.customId.startsWith('order_confirm_')) {
+      const isAdmin = interaction.member.permissions.has(PermissionFlagsBits.ManageChannels);
+      if (!isAdmin) {
+        return interaction.reply({ content: '\u26d4 \u0e40\u0e09\u0e1e\u0e32\u0e30\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19\u0e40\u0e17\u0e48\u0e32\u0e19\u0e31\u0e49\u0e19\u0e17\u0e35\u0e48\u0e01\u0e14\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e44\u0e14\u0e49', ephemeral: true });
+      }
+      const orderCode = interaction.customId.replace('order_confirm_', '');
+      const { data: order } = await supabase.from('orders')
+        .select('id, order_code, status').eq('order_code', orderCode).maybeSingle();
+      if (!order) {
+        return interaction.reply({ content: '\u274c \u0e44\u0e21\u0e48\u0e1e\u0e1a\u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c\u0e19\u0e35\u0e49', ephemeral: true });
+      }
+      const { error } = await supabase.from('orders')
+        .update({ status: 'active' }).eq('id', order.id);
+      if (error) {
+        console.error('Confirm order failed:', error.message);
+        return interaction.reply({ content: '\u26a0\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08', ephemeral: true });
+      }
+      await interaction.reply({
+        content: `\u2705 \u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e41\u0e25\u0e49\u0e27 \u0e01\u0e33\u0e25\u0e31\u0e07\u0e40\u0e23\u0e34\u0e48\u0e21\u0e07\u0e32\u0e19 \u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c **${orderCode}**`
+      });
+      return;
+    }
+
+    // --- แอดมินแจ้งข้อผิดพลาด Username/Password ---
+    if (interaction.isButton() && interaction.customId.startsWith('order_problem_')) {
+      const isAdmin = interaction.member.permissions.has(PermissionFlagsBits.ManageChannels);
+      if (!isAdmin) {
+        return interaction.reply({ content: '\u26d4 \u0e40\u0e09\u0e1e\u0e32\u0e30\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19\u0e40\u0e17\u0e48\u0e32\u0e19\u0e31\u0e49\u0e19\u0e17\u0e35\u0e48\u0e41\u0e08\u0e49\u0e07\u0e02\u0e49\u0e2d\u0e1c\u0e34\u0e14\u0e1e\u0e25\u0e32\u0e14\u0e44\u0e14\u0e49', ephemeral: true });
+      }
+      const orderCode = interaction.customId.replace('order_problem_', '');
+      const warn = new EmbedBuilder()
+        .setColor('#FFFFFF')
+        .setTitle('\u26a0\ufe0f \u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e44\u0e21\u0e48\u0e16\u0e39\u0e01\u0e15\u0e49\u0e2d\u0e07')
+        .setDescription(
+          'Username \u0e2b\u0e23\u0e37\u0e2d Password \u0e17\u0e35\u0e48\u0e01\u0e23\u0e2d\u0e01\u0e44\u0e21\u0e48\u0e16\u0e39\u0e01\u0e15\u0e49\u0e2d\u0e07\n' +
+          '\u0e01\u0e23\u0e38\u0e13\u0e32\u0e01\u0e14\u0e1b\u0e38\u0e48\u0e21 **\u0e01\u0e23\u0e2d\u0e01 USERNAME / PASSWORD** \u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e41\u0e01\u0e49\u0e44\u0e02\u0e43\u0e2b\u0e21\u0e48'
+        )
+        .setFooter({ text: `\u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c ${orderCode}` });
+      await interaction.reply({ embeds: [warn] });
+      return;
+    }
+
     // --- เปิดฟอร์มกรอก ID / PASSWORD ---
     if (interaction.isButton() && interaction.customId.startsWith('open_creds_')) {
       const orderCode = interaction.customId.replace('open_creds_', '');
@@ -759,7 +819,7 @@ client.on('interactionCreate', async (interaction) => {
           new ActionRowBuilder().addComponents(
             new TextInputBuilder()
               .setCustomId('game_id')
-              .setLabel('ID')
+              .setLabel('USERNAME')
               .setStyle(TextInputStyle.Short)
               .setRequired(true)
           ),
