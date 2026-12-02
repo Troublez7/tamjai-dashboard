@@ -858,8 +858,6 @@ client.on('interactionCreate', async (interaction) => {
         return interaction.editReply({ content: '\u2139\u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c\u0e19\u0e35\u0e49\u0e14\u0e33\u0e40\u0e19\u0e34\u0e19\u0e01\u0e32\u0e23\u0e41\u0e25\u0e49\u0e27' });
       }
 
-      const isTransfer = selectedKey === 'pkg_transfer'
-        || metric_is_transfer(selectedKey);
       const payload = {
         order_code: orderCode,
         customer_discord_id: interaction.user.id,
@@ -973,7 +971,9 @@ client.on('interactionCreate', async (interaction) => {
 
   } catch (err) {
     console.error('Interaction error:', err);
-    if (!interaction.replied && !interaction.deferred) {
+    if (interaction.deferred && !interaction.replied && interaction.isStringSelectMenu() && interaction.customId === 'select_tamjai_package') {
+      await interaction.editReply({ content: 'เลือกแพ็กเกจไม่สำเร็จ กรุณาลองอีกครั้งหรือติดต่อแอดมิน' }).catch(() => {});
+    } else if (!interaction.replied && !interaction.deferred) {
       await interaction.reply({ content: 'เกิดข้อผิดพลาดในการประมวลผล', ephemeral: true }).catch(() => {});
     }
   }
