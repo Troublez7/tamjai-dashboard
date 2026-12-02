@@ -83,8 +83,8 @@ const client = new Client({
 
 // รายการแพ็กเกจของร้าน Tamjai
 const PACKAGES = {
-  pkg_pearl_1k: { name: 'ฟาร์ม 1,000 Pearls', metric: 'summer_pearls', target: 100000, price: 30 },
-  pkg_pearl_5k: { name: 'ฟาร์ม 5,000 Pearls', metric: 'summer_pearls', target: 500000, price: 150 },
+  pkg_pearl_1k: { name: 'ฟาร์ม 1,000 Pearls', metric: 'summer_pearls', target: 1000, price: 50 },
+  pkg_pearl_5k: { name: 'ฟาร์ม 5,000 Pearls', metric: 'summer_pearls', target: 5000, price: 230 },
   pkg_time_1d:  { name: 'เหมาฟาร์ม 1 วัน (24 ชม.)', metric: 'time_seconds', target: 86400, price: 69 },
   pkg_transfer: { name: 'เหมาฟาร์ม 1 วัน (24 ชม.)', metric: 'time_seconds', target: 86400, price: 69 }
 };
@@ -95,6 +95,30 @@ const SHOP_BANK = {
   accountNumber: '229-3-72570-8',
   accountName: 'นาย โชติพัฒน์ จึงเจริญกิจ'
 };
+
+// [ROLE] ยศลูกค้า + ปุ่มรับยศที่ห้องต้อนรับ
+const CUSTOMER_ROLE_NAME = 'Customer';
+const VERIFY_BUTTON_ID = 'verify_customer';
+
+function buildVerifyPanel() {
+  const embed = new EmbedBuilder()
+    .setColor('#5865F2')
+    .setTitle('\ud83c\udf7f \u0e22\u0e34\u0e19\u0e14\u0e35\u0e15\u0e49\u0e2d\u0e19\u0e23\u0e31\u0e1a\u0e2a\u0e39\u0e48 Tamjai')
+    .setDescription(
+      '\u0e01\u0e14\u0e1b\u0e38\u0e48\u0e21\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14\u0e2a\u0e34\u0e17\u0e18\u0e34\u0e4c\u0e2a\u0e21\u0e32\u0e0a\u0e34\u0e01 \u0e41\u0e25\u0e49\u0e27\u0e2b\u0e49\u0e2d\u0e07\u0e2a\u0e31\u0e48\u0e07\u0e07\u0e32\u0e19\u0e08\u0e30\u0e1b\u0e23\u0e32\u0e01\u0e0f\u0e43\u0e2b\u0e49\u0e40\u0e2b\u0e47\u0e19\u0e17\u0e31\u0e19\u0e17\u0e35'
+    )
+    .setFooter({ text: 'Tamjai Shop \u2022 \u0e01\u0e14\u0e1b\u0e38\u0e48\u0e21\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e23\u0e34\u0e48\u0e21\u0e43\u0e0a\u0e49\u0e07\u0e32\u0e19' });
+
+  const row = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId(VERIFY_BUTTON_ID)
+      .setLabel('\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e15\u0e31\u0e27\u0e15\u0e19')
+      .setStyle(ButtonStyle.Success)
+      .setEmoji('\u2705')
+  );
+
+  return { embeds: [embed], components: [row] };
+}
 
 // [SLIP] ตรวจสลิปโอนเงินอัตโนมัติกับ EasySlip API v2
 async function verifySlip(buffer, fileName, expectedAmount, remark) {
@@ -366,6 +390,36 @@ app.post('/stripe/webhook', express.raw({ type: 'application/json' }), async (re
 
 app.listen(Number(process.env.PORT || 3001), () => console.log('Health server ready'));
 
+// --- [SETUP] สร้างโครงเซิร์ฟเวอร์ร้าน (รันซ้ำได้ ไม่สร้างห้องซ้ำ) ---
+const SERVER_LAYOUT = [
+  { category: '\ud83d\udce2 \u0e1b\u0e23\u0e30\u0e0a\u0e32\u0e2a\u0e31\u0e21\u0e1e\u0e31\u0e19\u0e18\u0e4c', channels: ['\u0e22\u0e34\u0e19\u0e14\u0e35\u0e15\u0e49\u0e2d\u0e19\u0e23\u0e31\u0e1a', '\u0e1b\u0e23\u0e30\u0e01\u0e32\u0e28', '\u0e23\u0e35\u0e27\u0e34\u0e27'] },
+  { category: '\ud83d\uded12 \u0e23\u0e49\u0e32\u0e19\u0e04\u0e49\u0e32', channels: ['\u0e2a\u0e31\u0e48\u0e07\u0e07\u0e32\u0e19-\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08', '\u0e27\u0e34\u0e18\u0e35\u0e2a\u0e31\u0e48\u0e07\u0e07\u0e32\u0e19'] },
+  { category: '\ud83d\ude34 AFK', channels: ['\u0e1e\u0e31\u0e01\u0e1c\u0e48\u0e2d\u0e19'] }
+];
+
+async function setupServer(guild) {
+  const created = [];
+  for (const group of SERVER_LAYOUT) {
+    let parent = guild.channels.cache.find(
+      c => c.type === ChannelType.GuildCategory && c.name === group.category
+    );
+    if (!parent) {
+      parent = await guild.channels.create({ name: group.category, type: ChannelType.GuildCategory });
+      created.push(`category ${group.category}`);
+    }
+    for (const name of group.channels) {
+      const exists = guild.channels.cache.find(
+        c => c.type === ChannelType.GuildText && c.name === name && c.parentId === parent.id
+      );
+      if (exists) continue;
+      await guild.channels.create({ name, type: ChannelType.GuildText, parent: parent.id });
+      created.push(`#${name}`);
+    }
+  }
+  console.log(`Server structure ready (${created.length} created)`);
+  return created;
+}
+
 // --- ลงทะเบียนคำสั่งแบบเคลียร์ของเก่า ให้เหลืออันเดียว ---
 async function registerSlashCommands() {
   try {
@@ -380,13 +434,21 @@ async function registerSlashCommands() {
         {
           body: [
             {
+              name: 'setup-server',
+              description: 'สร้างโครงเซิร์ฟเวอร์ร้าน Tamjai'
+            },
+            {
+              name: 'setup-welcome',
+              description: '\u0e2a\u0e23\u0e49\u0e32\u0e07\u0e2b\u0e49\u0e2d\u0e07\u0e15\u0e49\u0e2d\u0e19\u0e23\u0e31\u0e1a\u0e1e\u0e23\u0e49\u0e2d\u0e21\u0e1b\u0e38\u0e48\u0e21\u0e23\u0e31\u0e1a\u0e22\u0e28\u0e25\u0e39\u0e01\u0e04\u0e49\u0e32'
+            },
+            {
               name: 'setup-shop',
               description: 'สร้างแผงหน้าร้าน Tamjai สำหรับจ้างงาน'
             }
           ]
         }
       );
-      console.log(`Successfully synced 1 command for Guild: ${guildId}`);
+      console.log(`Successfully synced 3 commands for Guild: ${guildId}`);
     }
   } catch (error) {
     console.error('Failed to register commands:', error.message);
@@ -401,6 +463,59 @@ client.once('ready', async () => {
 // --- ดักจับ Interaction (คำสั่ง, เมนู, ปุ่ม) ---
 client.on('interactionCreate', async (interaction) => {
   try {
+    // 0. /setup-welcome \u2014 \u0e2a\u0e23\u0e49\u0e32\u0e07\u0e2b\u0e49\u0e2d\u0e07\u0e15\u0e49\u0e2d\u0e19\u0e23\u0e31\u0e1a + \u0e1b\u0e38\u0e48\u0e21\u0e23\u0e31\u0e1a\u0e22\u0e28
+    if (interaction.isChatInputCommand() && interaction.commandName === 'setup-welcome') {
+      await interaction.deferReply({ ephemeral: true });
+      const guild = interaction.guild;
+      const role = guild.roles.cache.find(r => r.name === CUSTOMER_ROLE_NAME);
+
+      let ch = guild.channels.cache.find(c => c.type === ChannelType.GuildText && c.name === 'welcome');
+      if (!ch) {
+        ch = await guild.channels.create({ name: 'welcome', type: ChannelType.GuildText });
+      }
+
+      const everyone = guild.roles.everyone;
+      await ch.permissionOverwrites.edit(everyone, { ViewChannel: true });
+      await ch.permissionOverwrites.edit(client.user.id, {
+        ViewChannel: true, SendMessages: true, ManageChannels: true
+      }).catch(() => {});
+      if (role) {
+        await ch.permissionOverwrites.edit(role, { ViewChannel: false }).catch(() => {});
+      }
+
+      await ch.send(buildVerifyPanel());
+      const note = role
+        ? 'ok'
+        : `\u26a0\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e1e\u0e1a\u0e22\u0e28\u0e0a\u0e37\u0e48\u0e2d ${CUSTOMER_ROLE_NAME} \u0e01\u0e23\u0e38\u0e13\u0e32\u0e2a\u0e23\u0e49\u0e32\u0e07\u0e22\u0e28\u0e01\u0e48\u0e2d\u0e19`;
+      return interaction.editReply({ content: `\u2705 \u0e2a\u0e23\u0e49\u0e32\u0e07\u0e2b\u0e49\u0e2d\u0e07\u0e15\u0e49\u0e2d\u0e19\u0e23\u0e31\u0e1a\u0e41\u0e25\u0e30\u0e1b\u0e38\u0e48\u0e21\u0e40\u0e23\u0e35\u0e22\u0e1a\u0e23\u0e49\u0e2d\u0e22 (${note})` });
+    }
+
+    // 0.1 \u0e1b\u0e38\u0e48\u0e21\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e15\u0e31\u0e27\u0e15\u0e19
+    if (interaction.isButton() && interaction.customId === VERIFY_BUTTON_ID) {
+      await interaction.deferReply({ ephemeral: true });
+      const guild = interaction.guild;
+      const role = guild.roles.cache.find(r => r.name === CUSTOMER_ROLE_NAME);
+      if (!role) {
+        return interaction.editReply({ content: '\u26a0\u0e23\u0e30\u0e1a\u0e1a\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e1e\u0e23\u0e49\u0e2d\u0e21 \u0e01\u0e23\u0e38\u0e13\u0e32\u0e15\u0e34\u0e14\u0e15\u0e48\u0e2d\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19' });
+      }
+      try {
+        await interaction.member.roles.add(role);
+      } catch (e) {
+        console.error('Role add failed:', e.message);
+        return interaction.editReply({ content: '\u26a0\u0e40\u0e1e\u0e34\u0e48\u0e21\u0e22\u0e28\u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08 \u0e01\u0e23\u0e38\u0e13\u0e32\u0e41\u0e08\u0e49\u0e07\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19' });
+      }
+      console.log(`\u2705 ${interaction.user.tag} verified as ${CUSTOMER_ROLE_NAME}`);
+      return interaction.editReply({ content: '\u2705 \u0e22\u0e34\u0e19\u0e14\u0e35\u0e15\u0e49\u0e2d\u0e19\u0e23\u0e31\u0e1a! \u0e2b\u0e49\u0e2d\u0e07\u0e2a\u0e31\u0e48\u0e07\u0e07\u0e32\u0e19\u0e40\u0e1b\u0e34\u0e14\u0e43\u0e2b\u0e49\u0e04\u0e38\u0e13\u0e41\u0e25\u0e49\u0e27 \u0e44\u0e1b\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08\u0e44\u0e14\u0e49\u0e40\u0e25\u0e22' });
+    }
+
+    // 0.2 /setup-server
+    if (interaction.isChatInputCommand() && interaction.commandName === 'setup-server') {
+      await interaction.deferReply({ ephemeral: true });
+      const created = await setupServer(interaction.guild);
+      const summary = created.length ? created.join('\n') : 'no changes needed';
+      return interaction.editReply({ content: `server structure ready\n${summary}` });
+    }
+
     // 1. แอดมินพิมพ์ /setup-shop
     if (interaction.isChatInputCommand() && interaction.commandName === 'setup-shop') {
       const shopEmbed = new EmbedBuilder()
