@@ -232,30 +232,46 @@ function buildCredentialsPrompt(orderCode) {
     )
     .setFooter({ text: `\u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c ${orderCode}` });
 
-  const userRow = new ActionRowBuilder().addComponents(
+  const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`open_creds_${orderCode}`)
       .setLabel('\u0e01\u0e23\u0e2d\u0e01 USERNAME / PASSWORD')
       .setStyle(ButtonStyle.Secondary)
       .setEmoji('\ud83d\udd10')
   );
-  const adminRow = new ActionRowBuilder().addComponents(
+  return { embeds: [embed], components: [row] };
+}
+
+// \u0e1b\u0e38\u0e48\u0e21\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19: \u0e22\u0e37\u0e19\u0e22\u0e31\u0e19 + \u0e02\u0e49\u0e2d\u0e1c\u0e34\u0e14\u0e1e\u0e25\u0e32\u0e14 (\u0e2a\u0e48\u0e07\u0e2b\u0e25\u0e31\u0e07\u0e25\u0e39\u0e01\u0e04\u0e49\u0e32\u0e01\u0e23\u0e2d\u0e01\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e41\u0e25\u0e49\u0e27)
+function buildAdminReviewPanel(orderCode) {
+  return new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`order_confirm_${orderCode}`)
       .setLabel('\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19')
       .setStyle(ButtonStyle.Secondary)
       .setEmoji('\u2705'),
     new ButtonBuilder()
-      .setLabel('\u0e40\u0e0a\u0e47\u0e04\u0e07\u0e32\u0e19')
-      .setStyle(ButtonStyle.Link)
-      .setURL('https://tamjai-dashboard.vercel.app/'),
-    new ButtonBuilder()
       .setCustomId(`order_problem_${orderCode}`)
       .setLabel('\u0e02\u0e49\u0e2d\u0e1c\u0e34\u0e14\u0e1e\u0e25\u0e32\u0e14')
       .setStyle(ButtonStyle.Secondary)
       .setEmoji('\u26a0\ufe0f')
   );
-  return { embeds: [embed], components: [userRow, adminRow] };
+}
+
+// \u0e01\u0e32\u0e23\u0e4c\u0e14\u0e2b\u0e25\u0e31\u0e07\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19: \u0e1e\u0e23\u0e49\u0e2d\u0e21\u0e1b\u0e38\u0e48\u0e21\u0e40\u0e0a\u0e47\u0e04\u0e07\u0e32\u0e19
+function buildStartedPanel(orderCode, pkgName) {
+  const embed = new EmbedBuilder()
+    .setColor('#FFFFFF')
+    .setTitle('\u2705 \u0e01\u0e33\u0e25\u0e31\u0e07\u0e40\u0e23\u0e34\u0e48\u0e21\u0e07\u0e32\u0e19')
+    .setDescription(`\u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c **${orderCode}** \u2014 ${pkgName}\n\u0e15\u0e34\u0e14\u0e15\u0e32\u0e21\u0e04\u0e27\u0e32\u0e21\u0e04\u0e37\u0e1a\u0e2b\u0e19\u0e49\u0e32\u0e44\u0e14\u0e49\u0e17\u0e35\u0e48\u0e41\u0e14\u0e0a\u0e1a\u0e2d\u0e23\u0e4c\u0e14`)
+    .setFooter({ text: 'Tamjai Shop' });
+  const row = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setLabel('\u0e40\u0e0a\u0e47\u0e04\u0e07\u0e32\u0e19')
+      .setStyle(ButtonStyle.Link)
+      .setURL('https://tamjai-dashboard.vercel.app/')
+  );
+  return { embeds: [embed], components: [row] };
 }
 
 async function getTicketCategory(guild) {
@@ -275,13 +291,12 @@ async function countOpenTickets(guild) {
   ).size;
 }
 
-
 // [SLIP] ตรวจสลิปโอนเงินอัตโนมัติกับ EasySlip API v2
-
+// [TEST] โหมดทดสอบ: ตั้ง SLIP_TEST_MODE=true ใน Railway เพื่อข้ามการตรวจ EasySlip
 const SLIP_TEST_MODE = process.env.SLIP_TEST_MODE === 'true';
 
 async function verifySlip(buffer, fileName, expectedAmount, remark) {
-    if (SLIP_TEST_MODE) {
+  if (SLIP_TEST_MODE) {
     // ไม่เรียก EasySlip เลย: ใช้สลิปอะไรก็ได้
     const fakeRef = `TEST-${Date.now()}`;
     return {
@@ -806,9 +821,12 @@ client.on('interactionCreate', async (interaction) => {
         console.error('Confirm order failed:', error.message);
         return interaction.reply({ content: '\u26a0\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08', ephemeral: true });
       }
-      await interaction.reply({
-        content: `\u2705 \u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e41\u0e25\u0e49\u0e27 \u0e01\u0e33\u0e25\u0e31\u0e07\u0e40\u0e23\u0e34\u0e48\u0e21\u0e07\u0e32\u0e19 \u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c **${orderCode}**`
-      });
+      const { data: ord } = await supabase.from('orders')
+        .select('package_name').eq('id', order.id).maybeSingle();
+      await interaction.reply({ content: '\u2705 \u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e41\u0e25\u0e49\u0e27', ephemeral: true });
+      await interaction.channel.send(
+        buildStartedPanel(orderCode, ord?.package_name || '')
+      ).catch(() => {});
       return;
     }
 
@@ -878,7 +896,14 @@ client.on('interactionCreate', async (interaction) => {
       }
 
       console.log(`\ud83d\udd10 Credentials saved for ${orderCode}`);
-      return interaction.reply({ content: '\u2705 \u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e40\u0e23\u0e35\u0e22\u0e1a\u0e23\u0e49\u0e2d\u0e22 \u0e23\u0e2d\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19\u0e15\u0e23\u0e27\u0e08\u0e2a\u0e2d\u0e1a \u0e41\u0e25\u0e49\u0e27\u0e40\u0e23\u0e34\u0e48\u0e21\u0e07\u0e32\u0e19\u0e15\u0e48\u0e2d', ephemeral: true });
+      await interaction.reply({ content: '\u2705 \u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e40\u0e23\u0e35\u0e22\u0e1a\u0e23\u0e49\u0e2d\u0e22', ephemeral: true });
+
+      // \u0e2a\u0e48\u0e07\u0e1b\u0e38\u0e48\u0e21\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19\u0e40\u0e02\u0e49\u0e32\u0e2b\u0e49\u0e2d\u0e07\u0e2b\u0e25\u0e31\u0e07\u0e25\u0e39\u0e01\u0e04\u0e49\u0e32\u0e01\u0e23\u0e2d\u0e01\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e41\u0e25\u0e49\u0e27
+      await interaction.channel.send({
+        content: `\ud83d\udc64 \u0e25\u0e39\u0e01\u0e04\u0e49\u0e32\u0e01\u0e23\u0e2d\u0e01\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e40\u0e01\u0e21\u0e40\u0e23\u0e35\u0e22\u0e1a\u0e23\u0e49\u0e2d\u0e22 \u0e23\u0e2d\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19\u0e15\u0e23\u0e27\u0e08\u0e2a\u0e2d\u0e1a \u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c **${orderCode}**`,
+        components: [buildAdminReviewPanel(orderCode)]
+      }).catch(() => {});
+      return;
     }
 
     // --- เลือกวิธีชำระเงิน (ในห้องตั๋ว) ---
