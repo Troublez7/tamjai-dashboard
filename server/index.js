@@ -833,32 +833,11 @@ client.on('interactionCreate', async (interaction) => {
 
       const selectedKey = interaction.values[0];
       const pkg = PACKAGES[selectedKey];
-      if (!pkg) return interaction.editReply({ content: 'ไม่พบแพ็กเกจที่เลือก' });
+      if (!pkg) return interaction.editReply({ content: '\u0e44\u0e21\u0e48\u0e1e\u0e1a\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08\u0e17\u0e35\u0e48\u0e40\u0e25\u0e37\u0e2d\u0e01' });
 
-      const orderCode = `TJ-${Math.floor(1000 + Math.random() * 9000)}`;
+      // \u0e43\u0e0a\u0e49\u0e2b\u0e49\u0e2d\u0e07\u0e15\u0e31\u0e4b\u0e27\u0e17\u0e35\u0e48\u0e40\u0e1b\u0e34\u0e14\u0e44\u0e27\u0e49\u0e41\u0e25\u0e49\u0e27 \u2014 \u0e44\u0e21\u0e48\u0e2a\u0e23\u0e49\u0e32\u0e07\u0e2b\u0e49\u0e2d\u0e07\u0e0b\u0e49\u0e33
+      const channel = interaction.channel;
 
-      // สร้างช่องตั๋วงานส่วนตัว
-      const channel = await interaction.guild.channels.create({
-        name: `tj-${orderCode.toLowerCase()}`,
-        type: ChannelType.GuildText,
-        permissionOverwrites: [
-          {
-            id: interaction.guild.id,
-            deny: [PermissionFlagsBits.ViewChannel]
-          },
-          {
-            id: interaction.user.id,
-            allow: [
-              PermissionFlagsBits.ViewChannel,
-              PermissionFlagsBits.SendMessages,
-              PermissionFlagsBits.ReadMessageHistory,
-              PermissionFlagsBits.AttachFiles
-            ]
-          }
-        ]
-      });
-
-      // ค้นหา worker เครื่องแรกเพื่อผูก owner_id และ worker_id
       const { data: defaultWorker } = await supabase
         .from('workers')
         .select('id, owner_id')
@@ -866,10 +845,22 @@ client.on('interactionCreate', async (interaction) => {
         .limit(1)
         .maybeSingle();
 
-      const isTransfer = selectedKey === 'pkg_transfer';
+      // \u0e2b\u0e32\u0e23\u0e2b\u0e31\u0e2a\u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c\u0e08\u0e32\u0e01\u0e0a\u0e37\u0e48\u0e2d\u0e2b\u0e49\u0e2d\u0e07 (tj-xxxx)
+      const nameMatch = (channel.name || '').match(/tj-(\d{4})/i);
+      const orderCode = nameMatch ? `TJ-${nameMatch[1]}` : `TJ-${Math.floor(1000 + Math.random() * 9000)}`;
 
-      // [PAY] บันทึกออเดอร์เป็น pending_payment (ยังไม่เริ่มงานจนกว่าจะจ่ายเงิน)
-      const insertPayload = {
+      const { data: existing } = await supabase.from('orders')
+        .select('id, order_code, status')
+        .eq('channel_id', channel.id)
+        .maybeSingle();
+
+      if (existing && existing.status !== 'pending_payment') {
+        return interaction.editReply({ content: '\u2139\u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c\u0e19\u0e35\u0e49\u0e14\u0e33\u0e40\u0e19\u0e34\u0e19\u0e01\u0e32\u0e23\u0e41\u0e25\u0e49\u0e27' });
+      }
+
+      const isTransfer = selectedKey === 'pkg_transfer'
+        || metric_is_transfer(selectedKey);
+      const payload = {
         order_code: orderCode,
         customer_discord_id: interaction.user.id,
         channel_id: channel.id,
@@ -878,100 +869,35 @@ client.on('interactionCreate', async (interaction) => {
         metric: pkg.metric,
         progress: 0,
         status: 'pending_payment',
-        payment_method: isTransfer ? 'transfer' : 'stripe'
+        payment_method: 'transfer'
       };
-
       if (defaultWorker) {
-        insertPayload.owner_id = defaultWorker.owner_id;
-        insertPayload.worker_id = defaultWorker.id;
+        payload.owner_id = defaultWorker.owner_id;
+        payload.worker_id = defaultWorker.id;
       }
 
-      const { data: savedOrder, error: orderErr } = await supabase
-        .from('orders')
-        .insert(insertPayload)
-        .select()
-        .single();
-
-      // [PAY] บันทึกไม่สำเร็จ = ไม่ส่ง QR ให้ลูกค้าโอน
-      if (orderErr) {
-        console.error('❌ Order insert error:', orderErr.message);
-        await channel.delete().catch(() => {});
-        return interaction.editReply({ content: '❌ สร้างออเดอร์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง' });
+      let savedId = existing?.id;
+      if (existing) {
+        const { error } = await supabase.from('orders').update(payload).eq('id', existing.id);
+        if (error) {
+          console.error('Order update error:', error.message);
+          return interaction.editReply({ content: '\u274c \u0e2d\u0e31\u0e1e\u0e40\u0e14\u0e15\u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c\u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08' });
+        }
+      } else {
+        const { data, error } = await supabase.from('orders').insert(payload).select('id').single();
+        if (error) {
+          console.error('Order insert error:', error.message);
+          return interaction.editReply({ content: '\u274c \u0e2a\u0e23\u0e49\u0e32\u0e07\u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c\u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08' });
+        }
+        savedId = data?.id;
       }
-      console.log(`✅ Order ${orderCode} saved (ID: ${savedOrder?.id}) รอชำระเงิน`);
 
-      // [PAY] เลือกวิธีชำระเงินในห้องตั๋ว
       await channel.send({
-        content: `🧾 ออเดอร์ **${orderCode}** — ${pkg.name} (${pkg.price} บาท)\nเลือกช่องทางชำระเงินด้านล่าง`,
+        content: `\ud83e\uddfe \u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c **${orderCode}** \u2014 ${pkg.name} (${pkg.price} \u0e1a\u0e32\u0e17)\n\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e0a\u0e48\u0e2d\u0e07\u0e17\u0e32\u0e07\u0e0a\u0e33\u0e23\u0e30\u0e40\u0e07\u0e34\u0e19\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07`,
         components: [buildPayMethodMenu(orderCode)]
       });
-      return interaction.editReply({ content: `✅ เปิดห้องงานของคุณแล้ว: <#${channel.id}>` });
 
-      // [SLIP] ออเดอร์โอนตรง: ส่งเลขบัญชีร้าน แล้วรอลูกค้าแนบสลิปในห้องนี้
-      if (isTransfer) {
-        if (!defaultWorker) {
-          await supabase.from('orders').update({ status: 'cancelled' }).eq('id', savedOrder.id);
-          await channel.delete().catch(() => {});
-          return interaction.editReply({ content: '❌ ยังไม่มีเครื่องฟาร์มที่เปิดใช้งาน กรุณาติดต่อแอดมิน' });
-        }
-        await channel.send({
-          content:
-            `👋 <@${interaction.user.id}> ห้องออเดอร์ **${orderCode}**\n` +
-            `📦 ${pkg.name}\n` +
-            `🏦 โอน **${pkg.price} บาท** เข้าบัญชี\n` +
-            `ธนาคาร: ${SHOP_BANK.bankName}\nเลขบัญชี: ${SHOP_BANK.accountNumber}\nชื่อบัญชี: ${SHOP_BANK.accountName}\n\n` +
-            `📎 เมื่อโอนแล้ว **แนบรูปสลิป** ส่งในห้องนี้ได้เลย ระบบจะตรวจและเปิดงานให้อัตโนมัติ`,
-          allowed_mentions: { users: [interaction.user.id] }
-        });
-        return interaction.editReply({ content: `✅ เปิดห้องงานของคุณแล้ว: <#${channel.id}> (รอแนบสลิป)` });
-      }
-
-      // [PAY] สร้างรายการชำระเงิน PromptPay แล้วส่ง QR เข้าห้อง
-      try {
-        const payment = await stripe.paymentIntents.create({
-          amount: pkg.price * 100,
-          currency: 'thb',
-          payment_method_data: {
-            type: 'promptpay',
-            billing_details: { email: 'tamjai-test@example.com' } // ใช้ค่าทดสอบ; ตอนรับเงินจริงให้เก็บอีเมลลูกค้า
-          },
-          confirm: true,
-          return_url: 'https://tamjai-dashboard.vercel.app/',
-          description: `Tamjai ${orderCode}`,
-          metadata: { order_code: orderCode, discord_user_id: interaction.user.id }
-        });
-
-        const qr = payment.next_action?.promptpay_display_qr_code;
-        if (!qr?.image_url_png) throw new Error('Stripe ไม่ส่ง QR กลับมา');
-
-        await supabase.from('orders')
-          .update({ stripe_payment_intent_id: payment.id })
-          .eq('id', savedOrder.id);
-
-        if (process.env.STRIPE_SECRET_KEY.startsWith('sk_test_')) {
-          console.log('🧪 test pay page:', qr.hosted_instructions_url);
-        }
-
-        const img = await fetch(qr.image_url_png);
-        if (!img.ok) throw new Error(`ดาวน์โหลดรูป QR ไม่สำเร็จ (${img.status})`);
-        const file = new AttachmentBuilder(Buffer.from(await img.arrayBuffer()), { name: `${orderCode}.png` });
-
-        await channel.send({
-          content:
-            `👋 <@${interaction.user.id}> ห้องออเดอร์ **${orderCode}**\n` +
-            `📦 ${pkg.name}\n` +
-            `💳 ยอดชำระ **${pkg.price} บาท** สแกนจ่ายด้วยพร้อมเพย์ ระบบจะแจ้งอัตโนมัติเมื่อรับเงินแล้ว`,
-          files: [file],
-          allowed_mentions: { users: [interaction.user.id] }
-        });
-
-        return interaction.editReply({ content: `✅ เปิดห้องงานของคุณแล้ว: <#${channel.id}>` });
-      } catch (e) {
-        console.error('❌ Payment create error:', e.message);
-        await supabase.from('orders').update({ status: 'cancelled' }).eq('id', savedOrder.id);
-        await channel.delete().catch(() => {});
-        return interaction.editReply({ content: '❌ สร้างรายการชำระเงินไม่สำเร็จ กรุณาลองใหม่' });
-      }
+      return interaction.editReply({ content: `\u2705 \u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08\u0e41\u0e25\u0e49\u0e27 \u0e40\u0e25\u0e37\u0e2d\u0e01\u0e27\u0e34\u0e18\u0e35\u0e0a\u0e33\u0e23\u0e30\u0e44\u0e14\u0e49\u0e40\u0e25\u0e22` });
     }
 
     // 3. ปุ่มในการ์ดควบคุม
