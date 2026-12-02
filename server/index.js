@@ -83,9 +83,9 @@ const client = new Client({
 
 // รายการแพ็กเกจของร้าน Tamjai
 const PACKAGES = {
-  pkg_pearl_1k: { name: 'ฟาร์ม 1,000 Pearls', metric: 'summer_pearls', target: 1000, price: 50 },
-  pkg_pearl_5k: { name: 'ฟาร์ม 5,000 Pearls', metric: 'summer_pearls', target: 5000, price: 230 },
-  pkg_time_1d:  { name: 'เหมาฟาร์ม 1 วัน (24 ชม.)', metric: 'time_seconds', target: 86400, price: 69 }
+  pkg_pearl_1k: { name: 'ฟาร์ม 1,000 Pearls', metric: 'summer_pearls', target: 100000, price: 30 },
+  pkg_pearl_5k: { name: 'ฟาร์ม 5,000 Pearls', metric: 'summer_pearls', target: 500000, price: 150 },
+  pkg_time_1d:  { name: 'เหมาฟาร์ม 1 วัน (24 ชม.)', metric: 'time_seconds', target: 86400, price: 69 },
   pkg_transfer: { name: 'เหมาฟาร์ม 1 วัน (24 ชม.)', metric: 'time_seconds', target: 86400, price: 69 }
 };
 
