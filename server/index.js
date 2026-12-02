@@ -112,7 +112,7 @@ const VERIFY_BUTTON_ID = 'verify_customer';
 
 function buildVerifyPanel() {
   const embed = new EmbedBuilder()
-    .setColor('#5865F2')
+    .setColor('#FFFFFF')
     .setTitle('\ud83c\udf7f \u0e22\u0e34\u0e19\u0e14\u0e35\u0e15\u0e49\u0e2d\u0e19\u0e23\u0e31\u0e1a\u0e2a\u0e39\u0e48 Tamjai')
     .setDescription(
       '\u0e01\u0e14\u0e1b\u0e38\u0e48\u0e21\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14\u0e2a\u0e34\u0e17\u0e18\u0e34\u0e4c\u0e2a\u0e21\u0e32\u0e0a\u0e34\u0e01 \u0e41\u0e25\u0e49\u0e27\u0e2b\u0e49\u0e2d\u0e07\u0e2a\u0e31\u0e48\u0e07\u0e07\u0e32\u0e19\u0e08\u0e30\u0e1b\u0e23\u0e32\u0e01\u0e0f\u0e43\u0e2b\u0e49\u0e40\u0e2b\u0e47\u0e19\u0e17\u0e31\u0e19\u0e17\u0e35'
@@ -123,7 +123,7 @@ function buildVerifyPanel() {
     new ButtonBuilder()
       .setCustomId(VERIFY_BUTTON_ID)
       .setLabel('\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e15\u0e31\u0e27\u0e15\u0e19')
-      .setStyle(ButtonStyle.Success)
+      .setStyle(ButtonStyle.Secondary)
       .setEmoji('\u2705')
   );
 
@@ -136,32 +136,12 @@ const TICKET_CLOSE_BUTTON_ID = 'ticket_close';
 const TICKET_CATEGORY_NAME = '\ud83c\udf9f\ufe0f \u0e15\u0e31\u0e27';
 const MAX_OPEN_TICKETS = 50;
 
-function buildOpenTicketPanel() {
-  const embed = new EmbedBuilder()
-    .setColor('#FF6B00')
-    .setTitle('\ud83c\udf7f Tamjai Shop')
-    .setDescription(
-      '\u0e1a\u0e23\u0e34\u0e01\u0e32\u0e23\u0e1f\u0e32\u0e23\u0e4c\u0e21\u0e40\u0e01\u0e21\u0e14\u0e49\u0e27\u0e22\u0e23\u0e30\u0e1a\u0e1a Macro \u0e41\u0e17\u0e49 100% \u0e44\u0e21\u0e48\u0e09\u0e35\u0e14\u0e2a\u0e04\u0e23\u0e34\u0e1b\u0e15\u0e4c\n\n' +
-      '\u0e01\u0e14\u0e1b\u0e38\u0e48\u0e21 **\u0e40\u0e1b\u0e34\u0e14\u0e15\u0e31\u0e4b\u0e27** \u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14\u0e2b\u0e49\u0e2d\u0e07\u0e2a\u0e31\u0e48\u0e07\u0e07\u0e32\u0e19\u0e2a\u0e48\u0e27\u0e19\u0e15\u0e31\u0e27 \u0e41\u0e25\u0e49\u0e27\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08\u0e44\u0e14\u0e49\u0e40\u0e25\u0e22'
-    )
-    .setFooter({ text: 'Tamjai Shop \u2022 \u0e40\u0e1b\u0e34\u0e14\u0e15\u0e31\u0e4b\u0e27\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e2a\u0e31\u0e48\u0e07\u0e07\u0e32\u0e19' });
-
-  const row = new ActionRowBuilder().addComponents(
-    new ButtonBuilder()
-      .setCustomId(TICKET_OPEN_BUTTON_ID)
-      .setLabel('\u0e40\u0e1b\u0e34\u0e14\u0e15\u0e31\u0e4b\u0e27')
-      .setStyle(ButtonStyle.Success)
-      .setEmoji('\ud83c\udf9f\ufe0f')
-  );
-  return { embeds: [embed], components: [row] };
-}
-
 function buildCloseRow() {
   return new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(TICKET_CLOSE_BUTTON_ID)
       .setLabel('\u0e1b\u0e34\u0e14\u0e15\u0e31\u0e4b\u0e27 (\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19)')
-      .setStyle(ButtonStyle.Danger)
+      .setStyle(ButtonStyle.Secondary)
       .setEmoji('\ud83d\udd12')
   );
 }
@@ -210,7 +190,7 @@ function buildPayMethodMenu(orderCode) {
 function buildAccountInfo(payMethod, orderCode, pkg) {
   const target = payMethod === 'truemoney' ? SHOP_TRUEMONEY : SHOP_BANK;
   const embed = new EmbedBuilder()
-    .setColor('#FF6B00')
+    .setColor('#FFFFFF')
     .setTitle(`\ud83c\udfe6 \u0e0a\u0e33\u0e23\u0e30\u0e40\u0e07\u0e34\u0e19 \u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c ${orderCode}`)
     .addFields(
       { name: '\ud83d\udce6 \u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08', value: `${pkg.name} (${pkg.price} \u0e1a\u0e32\u0e17)`, inline: false },
@@ -225,7 +205,7 @@ function buildAccountInfo(payMethod, orderCode, pkg) {
 
 function buildCredentialsPrompt(orderCode) {
   const embed = new EmbedBuilder()
-    .setColor('#00E676')
+    .setColor('#FFFFFF')
     .setTitle('\ud83d\udd10 \u0e01\u0e23\u0e2d\u0e01\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e40\u0e01\u0e21')
     .setDescription(
       '\u0e01\u0e14\u0e1b\u0e38\u0e48\u0e21\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e01\u0e23\u0e2d\u0e01 **ID** \u0e41\u0e25\u0e30 **PASSWORD**\n' +
@@ -236,7 +216,7 @@ function buildCredentialsPrompt(orderCode) {
     new ButtonBuilder()
       .setCustomId(`open_creds_${orderCode}`)
       .setLabel('\u0e01\u0e23\u0e2d\u0e01 ID / PASSWORD')
-      .setStyle(ButtonStyle.Primary)
+      .setStyle(ButtonStyle.Secondary)
       .setEmoji('\ud83d\udd10')
   );
   return { embeds: [embed], components: [row] };
@@ -340,8 +320,16 @@ async function settleTransferOrder(order, message) {
     content: `✅ ได้รับยอด **${d.amountInSlip} บาท** แล้ว ออเดอร์ **${order.order_code}** พร้อมเริ่มงาน`,
     allowed_mentions: { parse: [] }
   });
-  const panel = createControlPanel(order.order_code, order.package_name, formatTarget(order.metric, order.target));
-  await message.channel.send({ embeds: [panel.embed], components: [panel.row] }).catch(() => {});
+  // ไม่มีห้องงานแยก: แจ้งสถานะในห้องตั๋วนี้เลย
+  const done = new EmbedBuilder()
+    .setColor('#FFFFFF')
+    .setTitle('\ud83d\udccb \u0e23\u0e31\u0e1a\u0e0a\u0e33\u0e23\u0e30\u0e41\u0e25\u0e49\u0e27')
+    .setDescription(
+      `\u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c **${order.order_code}** \u0e40\u0e23\u0e34\u0e48\u0e21\u0e07\u0e32\u0e19\u0e41\u0e25\u0e49\u0e27\n` +
+      '\u0e02\u0e31\u0e49\u0e19\u0e15\u0e2d\u0e14\u0e44\u0e1b: \u0e01\u0e23\u0e2d\u0e01 ID / PASSWORD \u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e43\u0e2b\u0e49\u0e40\u0e23\u0e34\u0e48\u0e21\u0e1f\u0e32\u0e23\u0e4c\u0e21'
+    )
+    .setFooter({ text: 'Tamjai Shop' });
+  await message.channel.send({ embeds: [done] }).catch(() => {});
 }
 
 // --- ฟังก์ชันเดิมของ Tamjai ---
@@ -424,7 +412,7 @@ async function updateTimeProgress(worker, report) {
 // --- ฟังก์ชันสร้างแผงควบคุมในห้องงาน ---
 function createControlPanel(orderCode, pkgName, targetText) {
   const embed = new EmbedBuilder()
-    .setColor('#00E676')
+    .setColor('#FFFFFF')
     .setTitle(`🎮 ออเดอร์ [${orderCode}] - กำลังดำเนินการ`)
     .setDescription('ระบบฟาร์ม Macro กำลังดำเนินการ (ปลอดภัย 100% ไร้สคริปต์)')
     .addFields(
@@ -439,7 +427,7 @@ function createControlPanel(orderCode, pkgName, targetText) {
     new ButtonBuilder()
       .setCustomId(`order_pause_${orderCode}`)
       .setLabel('พักฟาร์ม')
-      .setStyle(ButtonStyle.Primary)
+      .setStyle(ButtonStyle.Secondary)
       .setEmoji('⏸️'),
     new ButtonBuilder()
       .setCustomId(`order_screen_${orderCode}`)
@@ -606,57 +594,6 @@ client.once('ready', async () => {
 // --- ดักจับ Interaction (คำสั่ง, เมนู, ปุ่ม) ---
 client.on('interactionCreate', async (interaction) => {
   try {
-    // --- เปิดตั๋ว ---
-    if (interaction.isButton() && interaction.customId === TICKET_OPEN_BUTTON_ID) {
-      await interaction.deferReply({ ephemeral: true });
-      const guild = interaction.guild;
-
-      const open = await countOpenTickets(guild);
-      if (open >= MAX_OPEN_TICKETS) {
-        return interaction.editReply({
-          content: `\u23f3 \u0e04\u0e34\u0e27\u0e40\u0e15\u0e47\u0e21\u0e41\u0e25\u0e49\u0e27 (${open}/${MAX_OPEN_TICKETS}) \u0e01\u0e23\u0e38\u0e13\u0e32\u0e23\u0e2d\u0e2a\u0e31\u0e01\u0e04\u0e23\u0e39\u0e48 \u0e41\u0e25\u0e49\u0e27\u0e25\u0e2d\u0e07\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07`
-        });
-      }
-
-      // มีตั๋วเปิดอยู่แล้ว = พาไปห้องเดิม
-      const parent = await getTicketCategory(guild);
-      const mine = guild.channels.cache.find(
-        c => c.type === ChannelType.GuildText && c.parentId === parent.id &&
-             c.name.startsWith('tj-') && c.permissionOverwrites.cache.has(interaction.user.id)
-      );
-      if (mine) {
-        return interaction.editReply({ content: `\u2139\u0e04\u0e38\u0e13\u0e21\u0e35\u0e15\u0e31\u0e4b\u0e27\u0e40\u0e1b\u0e34\u0e14\u0e2d\u0e22\u0e39\u0e48\u0e41\u0e25\u0e49\u0e27: <#${mine.id}>` });
-      }
-
-      const orderCode = `TJ-${Math.floor(1000 + Math.random() * 9000)}`;
-      const ch = await guild.channels.create({
-        name: `tj-${orderCode.toLowerCase()}`,
-        type: ChannelType.GuildText,
-        parent: parent.id,
-        permissionOverwrites: [
-          { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
-          {
-            id: interaction.user.id,
-            allow: [
-              PermissionFlagsBits.ViewChannel,
-              PermissionFlagsBits.SendMessages,
-              PermissionFlagsBits.ReadMessageHistory,
-              PermissionFlagsBits.AttachFiles
-            ]
-          }
-        ]
-      });
-
-      await ch.send({
-        content: `<@${interaction.user.id}> \u0e2b\u0e49\u0e2d\u0e07\u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c **${orderCode}**\n\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e44\u0e14\u0e49\u0e40\u0e25\u0e22`,
-        components: [buildPackageMenu()],
-        allowed_mentions: { users: [interaction.user.id] }
-      });
-      await ch.send({ components: [buildCloseRow()] });
-
-      return interaction.editReply({ content: `\u2705 \u0e40\u0e1b\u0e34\u0e14\u0e15\u0e31\u0e4b\u0e27\u0e41\u0e25\u0e49\u0e27: <#${ch.id}>` });
-    }
-
     // --- ปิดตั๋ว (แอดมินเท่านั้น) ---
     if (interaction.isButton() && interaction.customId === TICKET_CLOSE_BUTTON_ID) {
       const isAdmin = interaction.member.permissions.has(PermissionFlagsBits.ManageChannels);
@@ -728,7 +665,7 @@ client.on('interactionCreate', async (interaction) => {
     // 1. แอดมินพิมพ์ /setup-shop
     if (interaction.isChatInputCommand() && interaction.commandName === 'setup-shop') {
       const shopEmbed = new EmbedBuilder()
-        .setColor('#FF6B00')
+        .setColor('#FFFFFF')
         .setTitle('🌾 ยินดีต้อนรับสู่ Tamjai Shop')
         .setDescription(
           'บริการฟาร์มเกมด้วยระบบ **Macro แท้ 100%** ไม่ฉีดสคริปต์ ปลอดภัย ไร้กังวลเรื่องโดนแบน\n\n' +
@@ -739,8 +676,7 @@ client.on('interactionCreate', async (interaction) => {
         .setFooter({ text: 'Tamjai Shop • Macro Auto-Farming' });
 
       await interaction.reply({ content: '\u0e2a\u0e23\u0e49\u0e32\u0e07\u0e41\u0e1c\u0e07\u0e2b\u0e19\u0e49\u0e32\u0e23\u0e49\u0e32\u0e19\u0e40\u0e23\u0e35\u0e22\u0e1a\u0e23\u0e49\u0e2d\u0e22\u0e41\u0e25\u0e49\u0e27!', ephemeral: true });
-      await interaction.channel.send({ embeds: [shopEmbed] });
-      return interaction.channel.send(buildOpenTicketPanel());
+      return interaction.channel.send({ embeds: [shopEmbed], components: [buildPackageMenu()] });
     }
 
     // 2. ลูกค้าเลือกแพ็กเกจจากเมนู
@@ -1013,7 +949,7 @@ client.on('interactionCreate', async (interaction) => {
 
         const displayCode = order?.order_code || orderCode;
         const screenEmbed = new EmbedBuilder()
-          .setColor('#00C853')
+          .setColor('#FFFFFF')
           .setTitle(`📸 ภาพหน้าจอปัจจุบัน [${displayCode}]`)
           .setDescription('ดึงภาพจากเซสชันการฟาร์มล่าสุด')
           .addFields(
