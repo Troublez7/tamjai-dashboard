@@ -99,6 +99,9 @@ const SHOP_BANK = {
   accountName: 'นาย โชติพัฒน์ จึงเจริญกิจ'
 };
 
+// [SLIP] \u0e23\u0e39\u0e1b QR \u0e1e\u0e23\u0e49\u0e2d\u0e21\u0e40\u0e1e\u0e22\u0e4c\u0e23\u0e31\u0e1a\u0e40\u0e07\u0e34\u0e19\u0e02\u0e2d\u0e07\u0e23\u0e49\u0e32\u0e19 (\u0e27\u0e32\u0e07\u0e25\u0e34\u0e07\u0e01\u0e4c\u0e23\u0e39\u0e1b \u0e2b\u0e23\u0e37\u0e2d\u0e40\u0e2d\u0e32\u0e44\u0e1f\u0e25\u0e4c\u0e44\u0e27\u0e49\u0e43\u0e19 repo)
+const SHOP_QR_URL = process.env.SHOP_QR_URL || '';
+
 // [SLIP] \u0e0a\u0e48\u0e2d\u0e07\u0e17\u0e32\u0e07\u0e17\u0e23\u0e39\u0e21\u0e31\u0e19\u0e19\u0e35\u0e49 (\u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e41\u0e2a\u0e14\u0e07\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25 \u2014 \u0e01\u0e32\u0e23\u0e15\u0e23\u0e27\u0e08\u0e2a\u0e25\u0e34\u0e1b\u0e43\u0e0a\u0e49 EasySlip \u0e01\u0e31\u0e1a\u0e2a\u0e25\u0e34\u0e1b\u0e18\u0e19\u0e32\u0e04\u0e32\u0e23)
 const SHOP_TRUEMONEY = {
   label: 'TrueMoney Wallet',
@@ -186,92 +189,28 @@ function buildPackageMenu() {
   );
 }
 
-function buildPayMethodMenu(orderCode) {
-  return new ActionRowBuilder().addComponents(
-    new StringSelectMenuBuilder()
-      .setCustomId(`select_pay_${orderCode}`)
-      .setPlaceholder('\ud83d\udcb3 \u0e40\u0e25\u0e37\u0e2d\u0e01\u0e27\u0e34\u0e18\u0e35\u0e0a\u0e33\u0e23\u0e30...')
-      .addOptions([
-        {
-          label: '\u0e42\u0e2d\u0e19\u0e40\u0e02\u0e49\u0e32\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e18\u0e19\u0e32\u0e04\u0e32\u0e23 (\u0e41\u0e19\u0e1a\u0e2a\u0e25\u0e34\u0e1b)',
-          description: `${SHOP_BANK.bankName} ${SHOP_BANK.accountNumber}`,
-          value: 'bank'
-        },
-        {
-          label: '\u0e42\u0e2d\u0e19\u0e40\u0e02\u0e49\u0e32\u0e17\u0e23\u0e39\u0e21\u0e31\u0e19\u0e19\u0e35\u0e49',
-          description: `${SHOP_TRUEMONEY.accountNumber} (${SHOP_TRUEMONEY.accountName})`,
-          value: 'truemoney'
-        }
-      ])
-  );
-}
-
-function buildAccountInfo(payMethod, orderCode, pkg) {
-  const target = payMethod === 'truemoney' ? SHOP_TRUEMONEY : SHOP_BANK;
+function buildPaymentCard(orderCode, pkg) {
+  const target = pkg.price;
   const embed = new EmbedBuilder()
     .setColor('#FFFFFF')
-    .setTitle(`\ud83c\udfe6 \u0e0a\u0e33\u0e23\u0e30\u0e40\u0e07\u0e34\u0e19 \u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c ${orderCode}`)
+    .setTitle(`\ud83e\uddfe \u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c ${orderCode}`)
     .addFields(
-      { name: '\ud83d\udce6 \u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08', value: `${pkg.name} (${pkg.price} \u0e1a\u0e32\u0e17)`, inline: false },
-      { name: '\ud83c\udfe6 \u0e0a\u0e48\u0e2d\u0e07\u0e17\u0e32\u0e07', value: target.label, inline: false },
-      { name: '\ud83d\udcb3 \u0e40\u0e25\u0e02\u0e1a\u0e31\u0e0d\u0e0a\u0e35', value: target.accountNumber, inline: true },
-      { name: '\ud83d\udc64 \u0e0a\u0e37\u0e48\u0e2d\u0e1a\u0e31\u0e0d\u0e0a\u0e35', value: target.accountName, inline: true },
-      { name: '\u2705 \u0e02\u0e31\u0e49\u0e19\u0e15\u0e2d\u0e19\u0e16\u0e31\u0e14\u0e44\u0e1b', value: '\u0e42\u0e2d\u0e19\u0e08\u0e33\u0e19\u0e27\u0e19\u0e40\u0e17\u0e48\u0e32\u0e23\u0e32\u0e04\u0e32\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08 \u0e41\u0e25\u0e49\u0e27\u0e41\u0e19\u0e1a\u0e23\u0e39\u0e1b\u0e2a\u0e25\u0e34\u0e1b\u0e43\u0e19\u0e2b\u0e49\u0e2d\u0e07\u0e19\u0e35\u0e49', inline: false }
+      { name: '\ud83d\udce6 \u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08', value: pkg.name, inline: true },
+      { name: '\ud83c\udfaf \u0e40\u0e1b\u0e49\u0e32\u0e2b\u0e21\u0e32\u0e22', value: formatTarget(pkg.metric, pkg.target), inline: true },
+      { name: '\ud83d\udcb0 \u0e22\u0e2d\u0e14\u0e0a\u0e33\u0e23\u0e30', value: `${target} \u0e1a\u0e32\u0e17`, inline: true },
+      { name: '\ud83c\udfe6 \u0e42\u0e2d\u0e19\u0e40\u0e02\u0e49\u0e32', value: `${SHOP_BANK.bankName} ${SHOP_BANK.accountNumber}\n${SHOP_BANK.accountName}`, inline: false },
+      {
+        name: '\ud83d\udccc \u0e27\u0e34\u0e18\u0e35\u0e0a\u0e33\u0e23\u0e30\u0e40\u0e07\u0e34\u0e19',
+        value: '1. \u0e2a\u0e41\u0e01\u0e19 QR \u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e14\u0e49\u0e27\u0e22\u0e41\u0e2d\u0e1b\u0e18\u0e19\u0e32\u0e04\u0e32\u0e23\n2. \u0e42\u0e2d\u0e19\u0e08\u0e33\u0e19\u0e27\u0e19\u0e40\u0e17\u0e48\u0e32\u0e22\u0e2d\u0e14\u0e14\u0e49\u0e32\u0e19\u0e1a\u0e19\n3. \u0e41\u0e19\u0e1a\u0e23\u0e39\u0e1b\u0e2a\u0e25\u0e34\u0e1b\u0e43\u0e19\u0e2b\u0e49\u0e2d\u0e07\u0e19\u0e35\u0e49\u0e44\u0e14\u0e49\u0e40\u0e25\u0e22',
+        inline: false
+      }
     )
     .setFooter({ text: 'Tamjai Shop \u2022 \u0e23\u0e2d\u0e15\u0e23\u0e27\u0e08\u0e2a\u0e25\u0e34\u0e1b\u0e2d\u0e31\u0e15\u0e42\u0e19\u0e21\u0e31\u0e15\u0e34' });
-  return { embeds: [embed] };
-}
 
-function buildCredentialsPrompt(orderCode) {
-  const embed = new EmbedBuilder()
-    .setColor('#FFFFFF')
-    .setTitle('\ud83d\udd10 \u0e01\u0e23\u0e2d\u0e01\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e40\u0e01\u0e21')
-    .setDescription(
-      '\u0e01\u0e14\u0e1b\u0e38\u0e48\u0e21\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e01\u0e23\u0e2d\u0e01 **USERNAME** \u0e41\u0e25\u0e30 **PASSWORD**\n' +
-      '\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e08\u0e30\u0e16\u0e39\u0e01\u0e2a\u0e48\u0e07\u0e41\u0e1a\u0e1a\u0e2a\u0e48\u0e27\u0e19\u0e15\u0e31\u0e27 \u0e44\u0e21\u0e48\u0e1b\u0e23\u0e30\u0e01\u0e0f\u0e43\u0e19\u0e2b\u0e49\u0e2d\u0e07'
-    )
-    .setFooter({ text: `\u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c ${orderCode}` });
-
-  const row = new ActionRowBuilder().addComponents(
-    new ButtonBuilder()
-      .setCustomId(`open_creds_${orderCode}`)
-      .setLabel('\u0e01\u0e23\u0e2d\u0e01 USERNAME / PASSWORD')
-      .setStyle(ButtonStyle.Secondary)
-      .setEmoji('\ud83d\udd10')
-  );
-  return { embeds: [embed], components: [row] };
-}
-
-// \u0e1b\u0e38\u0e48\u0e21\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19: \u0e22\u0e37\u0e19\u0e22\u0e31\u0e19 + \u0e02\u0e49\u0e2d\u0e1c\u0e34\u0e14\u0e1e\u0e25\u0e32\u0e14 (\u0e2a\u0e48\u0e07\u0e2b\u0e25\u0e31\u0e07\u0e25\u0e39\u0e01\u0e04\u0e49\u0e32\u0e01\u0e23\u0e2d\u0e01\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e41\u0e25\u0e49\u0e27)
-function buildAdminReviewPanel(orderCode) {
-  return new ActionRowBuilder().addComponents(
-    new ButtonBuilder()
-      .setCustomId(`order_confirm_${orderCode}`)
-      .setLabel('\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19')
-      .setStyle(ButtonStyle.Secondary)
-      .setEmoji('\u2705'),
-    new ButtonBuilder()
-      .setCustomId(`order_problem_${orderCode}`)
-      .setLabel('\u0e02\u0e49\u0e2d\u0e1c\u0e34\u0e14\u0e1e\u0e25\u0e32\u0e14')
-      .setStyle(ButtonStyle.Secondary)
-      .setEmoji('\u26a0\ufe0f')
-  );
-}
-
-// \u0e01\u0e32\u0e23\u0e4c\u0e14\u0e2b\u0e25\u0e31\u0e07\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19: \u0e1e\u0e23\u0e49\u0e2d\u0e21\u0e1b\u0e38\u0e48\u0e21\u0e40\u0e0a\u0e47\u0e04\u0e07\u0e32\u0e19
-function buildStartedPanel(orderCode, pkgName) {
-  const embed = new EmbedBuilder()
-    .setColor('#FFFFFF')
-    .setTitle('\u2705 \u0e01\u0e33\u0e25\u0e31\u0e07\u0e40\u0e23\u0e34\u0e48\u0e21\u0e07\u0e32\u0e19')
-    .setDescription(`\u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c **${orderCode}** \u2014 ${pkgName}\n\u0e15\u0e34\u0e14\u0e15\u0e32\u0e21\u0e04\u0e27\u0e32\u0e21\u0e04\u0e37\u0e1a\u0e2b\u0e19\u0e49\u0e32\u0e44\u0e14\u0e49\u0e17\u0e35\u0e48\u0e41\u0e14\u0e0a\u0e1a\u0e2d\u0e23\u0e4c\u0e14`)
-    .setFooter({ text: 'Tamjai Shop' });
-  const row = new ActionRowBuilder().addComponents(
-    new ButtonBuilder()
-      .setLabel('\u0e40\u0e0a\u0e47\u0e04\u0e07\u0e32\u0e19')
-      .setStyle(ButtonStyle.Link)
-      .setURL('https://tamjai-dashboard.vercel.app/')
-  );
-  return { embeds: [embed], components: [row] };
+  const out = { embeds: [embed] };
+  if (SHOP_QR_URL) out.files = [new AttachmentBuilder(SHOP_QR_URL, { name: 'promptpay-qr.png' })];
+  if (SHOP_QR_URL) embed.setImage('attachment://promptpay-qr.png');
+  return out;
 }
 
 async function getTicketCategory(guild) {
@@ -906,34 +845,6 @@ client.on('interactionCreate', async (interaction) => {
       return;
     }
 
-    // --- เลือกวิธีชำระเงิน (ในห้องตั๋ว) ---
-    if (interaction.isStringSelectMenu() && interaction.customId.startsWith('select_pay_')) {
-      await interaction.deferUpdate();
-      const orderCode = interaction.customId.replace('select_pay_', '');
-      const payMethod = interaction.values[0];
-
-      const { data: order } = await supabase.from('orders')
-        .select('id, order_code, package_name, target, metric, status')
-        .eq('order_code', orderCode).maybeSingle();
-      if (!order) {
-        return interaction.followUp({ content: '❌ ไม่พบออเดอร์นี้ กรุณาติดต่อแอดมิน', ephemeral: true });
-      }
-      const pkg = Object.values(PACKAGES).find(p => p.name === order.package_name);
-      if (!pkg) {
-        return interaction.followUp({ content: '❌ ไม่พบแพ็กเกจของออเดอร์นี้', ephemeral: true });
-      }
-
-      await supabase.from('orders')
-        .update({ payment_method: payMethod === 'bank' ? 'transfer' : 'truemoney' })
-        .eq('id', order.id);
-
-      await interaction.channel.send({
-        content: `<@${interaction.user.id}>`,
-        ...buildAccountInfo(payMethod, orderCode, pkg),
-        allowed_mentions: { users: [interaction.user.id] }
-      });
-      return;
-    }
 
     if (interaction.isStringSelectMenu() && interaction.customId === 'select_tamjai_package') {
       await interaction.deferReply({ ephemeral: true });
@@ -997,10 +908,8 @@ client.on('interactionCreate', async (interaction) => {
         savedId = data?.id;
       }
 
-      await channel.send({
-        content: `\ud83e\uddfe \u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c **${orderCode}** \u2014 ${pkg.name} (${pkg.price} \u0e1a\u0e32\u0e17)\n\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e0a\u0e48\u0e2d\u0e07\u0e17\u0e32\u0e07\u0e0a\u0e33\u0e23\u0e30\u0e40\u0e07\u0e34\u0e19\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07`,
-        components: [buildPayMethodMenu(orderCode)]
-      });
+      // \u0e41\u0e2a\u0e14\u0e07\u0e23\u0e32\u0e22\u0e25\u0e30\u0e40\u0e2d\u0e35\u0e22\u0e14\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08 + QR + \u0e43\u0e2b\u0e49\u0e41\u0e19\u0e1a\u0e2a\u0e25\u0e34\u0e1b\u0e17\u0e31\u0e19\u0e17\u0e35
+      await channel.send(buildPaymentCard(orderCode, pkg));
 
       return interaction.editReply({ content: `\u2705 \u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08\u0e41\u0e25\u0e49\u0e27 \u0e40\u0e25\u0e37\u0e2d\u0e01\u0e27\u0e34\u0e18\u0e35\u0e0a\u0e33\u0e23\u0e30\u0e44\u0e14\u0e49\u0e40\u0e25\u0e22` });
     }
