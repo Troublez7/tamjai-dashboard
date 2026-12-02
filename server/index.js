@@ -136,6 +136,25 @@ const TICKET_CLOSE_BUTTON_ID = 'ticket_close';
 const TICKET_CATEGORY_NAME = '\ud83c\udf9f\ufe0f \u0e15\u0e31\u0e27';
 const MAX_OPEN_TICKETS = 50;
 
+function buildOpenTicketPanel() {
+  const embed = new EmbedBuilder()
+    .setColor('#FFFFFF')
+    .setTitle('\ud83c\udf7f Tamjai Shop')
+    .setDescription(
+      '\u0e1a\u0e23\u0e34\u0e01\u0e32\u0e23\u0e1f\u0e32\u0e23\u0e4c\u0e21\u0e40\u0e01\u0e21\u0e14\u0e49\u0e27\u0e22\u0e23\u0e30\u0e1a\u0e1a Macro \u0e41\u0e17\u0e49 100%\n\n' +
+      '\u0e01\u0e14\u0e1b\u0e38\u0e48\u0e21\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14\u0e2b\u0e49\u0e2d\u0e07\u0e2a\u0e31\u0e48\u0e07\u0e07\u0e32\u0e19\u0e2a\u0e48\u0e27\u0e19\u0e15\u0e31\u0e27 \u0e41\u0e25\u0e49\u0e27\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08\u0e14\u0e49\u0e32\u0e19\u0e43\u0e19\u0e44\u0e14\u0e49\u0e40\u0e25\u0e22'
+    )
+    .setFooter({ text: 'Tamjai Shop' });
+  const row = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId(TICKET_OPEN_BUTTON_ID)
+      .setLabel('\u0e40\u0e1b\u0e34\u0e14\u0e15\u0e31\u0e4b\u0e27')
+      .setStyle(ButtonStyle.Secondary)
+      .setEmoji('\ud83c\udf9f\ufe0f')
+  );
+  return { embeds: [embed], components: [row] };
+}
+
 function buildCloseRow() {
   return new ActionRowBuilder().addComponents(
     new ButtonBuilder()
@@ -594,6 +613,56 @@ client.once('ready', async () => {
 // --- ดักจับ Interaction (คำสั่ง, เมนู, ปุ่ม) ---
 client.on('interactionCreate', async (interaction) => {
   try {
+    // --- เปิดตั๋ว ---
+    if (interaction.isButton() && interaction.customId === TICKET_OPEN_BUTTON_ID) {
+      await interaction.deferReply({ ephemeral: true });
+      const guild = interaction.guild;
+
+      const open = await countOpenTickets(guild);
+      if (open >= MAX_OPEN_TICKETS) {
+        return interaction.editReply({
+          content: `\u23f3 \u0e04\u0e34\u0e27\u0e40\u0e15\u0e47\u0e21\u0e41\u0e25\u0e49\u0e27 (${open}/${MAX_OPEN_TICKETS}) \u0e01\u0e23\u0e38\u0e13\u0e32\u0e23\u0e2d\u0e2a\u0e31\u0e01\u0e04\u0e23\u0e39\u0e48 \u0e41\u0e25\u0e49\u0e27\u0e25\u0e2d\u0e07\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07`
+        });
+      }
+
+      const parent = await getTicketCategory(guild);
+      const mine = guild.channels.cache.find(
+        c => c.type === ChannelType.GuildText && c.parentId === parent.id &&
+             c.name.startsWith('tj-') && c.permissionOverwrites.cache.has(interaction.user.id)
+      );
+      if (mine) {
+        return interaction.editReply({ content: `\u2139\u0e04\u0e38\u0e13\u0e21\u0e35\u0e15\u0e31\u0e4b\u0e27\u0e40\u0e1b\u0e34\u0e14\u0e2d\u0e22\u0e39\u0e48\u0e41\u0e25\u0e49\u0e27: <#${mine.id}>` });
+      }
+
+      const orderCode = `TJ-${Math.floor(1000 + Math.random() * 9000)}`;
+      const ch = await guild.channels.create({
+        name: `tj-${orderCode.toLowerCase()}`,
+        type: ChannelType.GuildText,
+        parent: parent.id,
+        permissionOverwrites: [
+          { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+          {
+            id: interaction.user.id,
+            allow: [
+              PermissionFlagsBits.ViewChannel,
+              PermissionFlagsBits.SendMessages,
+              PermissionFlagsBits.ReadMessageHistory,
+              PermissionFlagsBits.AttachFiles
+            ]
+          }
+        ]
+      });
+
+      await ch.send({
+        content: `<@${interaction.user.id}> \u0e2b\u0e49\u0e2d\u0e07\u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c **${orderCode}**\n\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e44\u0e14\u0e49\u0e40\u0e25\u0e22`,
+        components: [buildPackageMenu()],
+        allowed_mentions: { users: [interaction.user.id] }
+      });
+      await ch.send({ components: [buildCloseRow()] });
+
+      return interaction.editReply({ content: `\u2705 \u0e40\u0e1b\u0e34\u0e14\u0e15\u0e31\u0e4b\u0e27\u0e41\u0e25\u0e49\u0e27: <#${ch.id}>` });
+    }
+
     // --- ปิดตั๋ว (แอดมินเท่านั้น) ---
     if (interaction.isButton() && interaction.customId === TICKET_CLOSE_BUTTON_ID) {
       const isAdmin = interaction.member.permissions.has(PermissionFlagsBits.ManageChannels);
@@ -676,7 +745,7 @@ client.on('interactionCreate', async (interaction) => {
         .setFooter({ text: 'Tamjai Shop • Macro Auto-Farming' });
 
       await interaction.reply({ content: '\u0e2a\u0e23\u0e49\u0e32\u0e07\u0e41\u0e1c\u0e07\u0e2b\u0e19\u0e49\u0e32\u0e23\u0e49\u0e32\u0e19\u0e40\u0e23\u0e35\u0e22\u0e1a\u0e23\u0e49\u0e2d\u0e22\u0e41\u0e25\u0e49\u0e27!', ephemeral: true });
-      return interaction.channel.send({ embeds: [shopEmbed], components: [buildPackageMenu()] });
+      return interaction.channel.send(buildOpenTicketPanel());
     }
 
     // 2. ลูกค้าเลือกแพ็กเกจจากเมนู
