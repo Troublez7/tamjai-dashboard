@@ -275,8 +275,30 @@ async function countOpenTickets(guild) {
   ).size;
 }
 
+
 // [SLIP] ตรวจสลิปโอนเงินอัตโนมัติกับ EasySlip API v2
+
+const SLIP_TEST_MODE = process.env.SLIP_TEST_MODE === 'true';
+
 async function verifySlip(buffer, fileName, expectedAmount, remark) {
+    if (SLIP_TEST_MODE) {
+    // ไม่เรียก EasySlip เลย: ใช้สลิปอะไรก็ได้
+    const fakeRef = `TEST-${Date.now()}`;
+    return {
+      status: 200,
+      json: {
+        success: true,
+        data: {
+          isDuplicate: false,
+          matchedAccount: { nameTh: SHOP_BANK.accountName },
+          amountInSlip: expectedAmount,
+          isAmountMatched: true,
+          rawSlip: { date: new Date().toISOString(), transRef: fakeRef }
+        }
+      }
+    };
+  }
+
   const form = new FormData();
   form.append('image', new Blob([buffer]), fileName || 'slip.jpg');
   form.append('matchAmount', String(expectedAmount));
