@@ -120,6 +120,80 @@ function buildVerifyPanel() {
   return { embeds: [embed], components: [row] };
 }
 
+// [TICKET] ระบบตั๋ว: เปิดได้สูงสุด 50 ห้อง แอดมินเท่านั้นที่ปิดได้
+const TICKET_OPEN_BUTTON_ID = 'ticket_open';
+const TICKET_CLOSE_BUTTON_ID = 'ticket_close';
+const TICKET_CATEGORY_NAME = '\ud83c\udf9f\ufe0f \u0e15\u0e31\u0e27';
+const MAX_OPEN_TICKETS = 50;
+
+function buildOpenTicketPanel() {
+  const embed = new EmbedBuilder()
+    .setColor('#FF6B00')
+    .setTitle('\ud83c\udf7f Tamjai Shop')
+    .setDescription(
+      '\u0e1a\u0e23\u0e34\u0e01\u0e32\u0e23\u0e1f\u0e32\u0e23\u0e4c\u0e21\u0e40\u0e01\u0e21\u0e14\u0e49\u0e27\u0e22\u0e23\u0e30\u0e1a\u0e1a Macro \u0e41\u0e17\u0e49 100% \u0e44\u0e21\u0e48\u0e09\u0e35\u0e14\u0e2a\u0e04\u0e23\u0e34\u0e1b\u0e15\u0e4c\n\n' +
+      '\u0e01\u0e14\u0e1b\u0e38\u0e48\u0e21 **\u0e40\u0e1b\u0e34\u0e14\u0e15\u0e31\u0e4b\u0e27** \u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14\u0e2b\u0e49\u0e2d\u0e07\u0e2a\u0e31\u0e48\u0e07\u0e07\u0e32\u0e19\u0e2a\u0e48\u0e27\u0e19\u0e15\u0e31\u0e27 \u0e41\u0e25\u0e49\u0e27\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08\u0e44\u0e14\u0e49\u0e40\u0e25\u0e22'
+    )
+    .setFooter({ text: 'Tamjai Shop \u2022 \u0e40\u0e1b\u0e34\u0e14\u0e15\u0e31\u0e4b\u0e27\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e2a\u0e31\u0e48\u0e07\u0e07\u0e32\u0e19' });
+
+  const row = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId(TICKET_OPEN_BUTTON_ID)
+      .setLabel('\u0e40\u0e1b\u0e34\u0e14\u0e15\u0e31\u0e4b\u0e27')
+      .setStyle(ButtonStyle.Success)
+      .setEmoji('\ud83c\udf9f\ufe0f')
+  );
+  return { embeds: [embed], components: [row] };
+}
+
+function buildCloseRow() {
+  return new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId(TICKET_CLOSE_BUTTON_ID)
+      .setLabel('\u0e1b\u0e34\u0e14\u0e15\u0e31\u0e4b\u0e27 (\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19)')
+      .setStyle(ButtonStyle.Danger)
+      .setEmoji('\ud83d\udd12')
+  );
+}
+
+function buildPackageMenu() {
+  const options = Object.entries(PACKAGES)
+    .filter(([key]) => key !== 'pkg_transfer')
+    .map(([key, pkg]) => ({
+      label: pkg.name,
+      description: `${pkg.price} \u0e1a\u0e32\u0e17`,
+      value: key
+    }));
+  options.push({
+    label: '\u0e42\u0e2d\u0e19\u0e15\u0e23\u0e07\u0e1e\u0e23\u0e49\u0e2d\u0e21\u0e40\u0e1e\u0e22\u0e4c (\u0e41\u0e19\u0e1a\u0e2a\u0e25\u0e34\u0e1b)',
+    description: '\u0e42\u0e19\u0e40\u0e02\u0e49\u0e32\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e23\u0e49\u0e32\u0e19 \u0e41\u0e25\u0e49\u0e27\u0e2a\u0e48\u0e07\u0e23\u0e39\u0e1b\u0e2a\u0e25\u0e34\u0e1b',
+    value: 'pkg_transfer'
+  });
+  return new ActionRowBuilder().addComponents(
+    new StringSelectMenuBuilder()
+      .setCustomId('select_tamjai_package')
+      .setPlaceholder('\ud83c\udfaf \u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08\u0e17\u0e35\u0e48\u0e15\u0e49\u0e2d\u0e07\u0e01\u0e32\u0e23...')
+      .addOptions(options)
+  );
+}
+
+async function getTicketCategory(guild) {
+  let parent = guild.channels.cache.find(
+    c => c.type === ChannelType.GuildCategory && c.name === TICKET_CATEGORY_NAME
+  );
+  if (!parent) {
+    parent = await guild.channels.create({ name: TICKET_CATEGORY_NAME, type: ChannelType.GuildCategory });
+  }
+  return parent;
+}
+
+async function countOpenTickets(guild) {
+  const parent = await getTicketCategory(guild);
+  return guild.channels.cache.filter(
+    c => c.type === ChannelType.GuildText && c.parentId === parent.id && c.name.startsWith('tj-')
+  ).size;
+}
+
 // [SLIP] ตรวจสลิปโอนเงินอัตโนมัติกับ EasySlip API v2
 async function verifySlip(buffer, fileName, expectedAmount, remark) {
   const form = new FormData();
@@ -463,6 +537,68 @@ client.once('ready', async () => {
 // --- ดักจับ Interaction (คำสั่ง, เมนู, ปุ่ม) ---
 client.on('interactionCreate', async (interaction) => {
   try {
+    // --- เปิดตั๋ว ---
+    if (interaction.isButton() && interaction.customId === TICKET_OPEN_BUTTON_ID) {
+      await interaction.deferReply({ ephemeral: true });
+      const guild = interaction.guild;
+
+      const open = await countOpenTickets(guild);
+      if (open >= MAX_OPEN_TICKETS) {
+        return interaction.editReply({
+          content: `\u23f3 \u0e04\u0e34\u0e27\u0e40\u0e15\u0e47\u0e21\u0e41\u0e25\u0e49\u0e27 (${open}/${MAX_OPEN_TICKETS}) \u0e01\u0e23\u0e38\u0e13\u0e32\u0e23\u0e2d\u0e2a\u0e31\u0e01\u0e04\u0e23\u0e39\u0e48 \u0e41\u0e25\u0e49\u0e27\u0e25\u0e2d\u0e07\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07`
+        });
+      }
+
+      // มีตั๋วเปิดอยู่แล้ว = พาไปห้องเดิม
+      const parent = await getTicketCategory(guild);
+      const mine = guild.channels.cache.find(
+        c => c.type === ChannelType.GuildText && c.parentId === parent.id &&
+             c.name.startsWith('tj-') && c.permissionOverwrites.cache.has(interaction.user.id)
+      );
+      if (mine) {
+        return interaction.editReply({ content: `\u2139\u0e04\u0e38\u0e13\u0e21\u0e35\u0e15\u0e31\u0e4b\u0e27\u0e40\u0e1b\u0e34\u0e14\u0e2d\u0e22\u0e39\u0e48\u0e41\u0e25\u0e49\u0e27: <#${mine.id}>` });
+      }
+
+      const orderCode = `TJ-${Math.floor(1000 + Math.random() * 9000)}`;
+      const ch = await guild.channels.create({
+        name: `tj-${orderCode.toLowerCase()}`,
+        type: ChannelType.GuildText,
+        parent: parent.id,
+        permissionOverwrites: [
+          { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+          {
+            id: interaction.user.id,
+            allow: [
+              PermissionFlagsBits.ViewChannel,
+              PermissionFlagsBits.SendMessages,
+              PermissionFlagsBits.ReadMessageHistory,
+              PermissionFlagsBits.AttachFiles
+            ]
+          }
+        ]
+      });
+
+      await ch.send({
+        content: `<@${interaction.user.id}> \u0e2b\u0e49\u0e2d\u0e07\u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c **${orderCode}**\n\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e44\u0e14\u0e49\u0e40\u0e25\u0e22`,
+        components: [buildPackageMenu()],
+        allowed_mentions: { users: [interaction.user.id] }
+      });
+      await ch.send({ components: [buildCloseRow()] });
+
+      return interaction.editReply({ content: `\u2705 \u0e40\u0e1b\u0e34\u0e14\u0e15\u0e31\u0e4b\u0e27\u0e41\u0e25\u0e49\u0e27: <#${ch.id}>` });
+    }
+
+    // --- ปิดตั๋ว (แอดมินเท่านั้น) ---
+    if (interaction.isButton() && interaction.customId === TICKET_CLOSE_BUTTON_ID) {
+      const isAdmin = interaction.member.permissions.has(PermissionFlagsBits.ManageChannels);
+      if (!isAdmin) {
+        return interaction.reply({ content: '\u26d4 \u0e40\u0e09\u0e1e\u0e32\u0e30\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19\u0e40\u0e17\u0e48\u0e32\u0e19\u0e31\u0e49\u0e19\u0e17\u0e35\u0e48\u0e1b\u0e34\u0e14\u0e15\u0e31\u0e4b\u0e27\u0e44\u0e14\u0e49', ephemeral: true });
+      }
+      await interaction.reply({ content: '\ud83d\udd12 \u0e1b\u0e34\u0e14\u0e15\u0e31\u0e4b\u0e27\u0e41\u0e25\u0e49\u0e27 \u0e2b\u0e49\u0e2d\u0e07\u0e08\u0e30\u0e16\u0e39\u0e01\u0e25\u0e1a\u0e43\u0e19 5 \u0e27\u0e34\u0e19\u0e32\u0e17\u0e35', ephemeral: false });
+      setTimeout(() => { interaction.channel.delete().catch(() => {}); }, 5000);
+      return;
+    }
+
     // 0. /setup-welcome \u2014 \u0e2a\u0e23\u0e49\u0e32\u0e07\u0e2b\u0e49\u0e2d\u0e07\u0e15\u0e49\u0e2d\u0e19\u0e23\u0e31\u0e1a + \u0e1b\u0e38\u0e48\u0e21\u0e23\u0e31\u0e1a\u0e22\u0e28
     if (interaction.isChatInputCommand() && interaction.commandName === 'setup-welcome') {
       await interaction.deferReply({ ephemeral: true });
@@ -491,29 +627,26 @@ client.on('interactionCreate', async (interaction) => {
     }
 
     // 0.1 \u0e1b\u0e38\u0e48\u0e21\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e15\u0e31\u0e27\u0e15\u0e19
-        if (interaction.isButton() && interaction.customId === VERIFY_BUTTON_ID) {
+    if (interaction.isButton() && interaction.customId === VERIFY_BUTTON_ID) {
       await interaction.deferReply({ ephemeral: true });
       const guild = interaction.guild;
       const role = guild.roles.cache.find(r => r.name === CUSTOMER_ROLE_NAME);
       if (!role) {
-        return interaction.editReply({ content: '⚠️ ระบบยังไม่พร้อม กรุณาติดต่อแอดมิน' });
+        return interaction.editReply({ content: '\u26a0\u0e23\u0e30\u0e1a\u0e1a\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e1e\u0e23\u0e49\u0e2d\u0e21 \u0e01\u0e23\u0e38\u0e13\u0e32\u0e15\u0e34\u0e14\u0e15\u0e48\u0e2d\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19' });
       }
-
-      // กดรอบสองขึ้นไป = ปฏิเสธ
+      // \u0e01\u0e14\u0e0b\u0e49\u0e33 = \u0e44\u0e21\u0e48\u0e17\u0e33\u0e2d\u0e30\u0e44\u0e23 \u0e41\u0e08\u0e49\u0e07\u0e27\u0e48\u0e32\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e41\u0e25\u0e49\u0e27
       if (interaction.member.roles.cache.has(role.id)) {
-        return interaction.editReply({ content: '❌ คุณยืนยันตัวตนไปแล้ว ไม่ต้องกดซ้ำ' });
+        return interaction.editReply({ content: '\u2705 \u0e04\u0e38\u0e13\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e15\u0e31\u0e27\u0e15\u0e19\u0e44\u0e1b\u0e41\u0e25\u0e49\u0e27 \u0e44\u0e1b\u0e17\u0e35\u0e48\u0e2b\u0e49\u0e2d\u0e07\u0e2a\u0e31\u0e48\u0e07\u0e07\u0e32\u0e19\u0e44\u0e14\u0e49\u0e40\u0e25\u0e22' });
       }
-
       try {
         await interaction.member.roles.add(role);
       } catch (e) {
         console.error('Role add failed:', e.message);
-        return interaction.editReply({ content: '⚠️ เพิ่มยศไม่สำเร็จ กรุณาแจ้งแอดมิน' });
+        return interaction.editReply({ content: '\u26a0\u0e40\u0e1e\u0e34\u0e48\u0e21\u0e22\u0e28\u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08 \u0e01\u0e23\u0e38\u0e13\u0e32\u0e41\u0e08\u0e49\u0e07\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19' });
       }
-      console.log(`✅ ${interaction.user.tag} verified as ${CUSTOMER_ROLE_NAME}`);
-      return interaction.editReply({ content: '✅ ยินดีต้อนรับ! ห้องสั่งงานเปิดให้คุณแล้ว ไปเลือกแพ็กเกจได้เลย' });
+      console.log(`\u2705 ${interaction.user.tag} verified as ${CUSTOMER_ROLE_NAME}`);
+      return interaction.editReply({ content: '\u2705 \u0e22\u0e34\u0e19\u0e14\u0e35\u0e15\u0e49\u0e2d\u0e19\u0e23\u0e31\u0e1a! \u0e2b\u0e49\u0e2d\u0e07\u0e2a\u0e31\u0e48\u0e07\u0e07\u0e32\u0e19\u0e40\u0e1b\u0e34\u0e14\u0e43\u0e2b\u0e49\u0e04\u0e38\u0e13\u0e41\u0e25\u0e49\u0e27 \u0e44\u0e1b\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08\u0e44\u0e14\u0e49\u0e40\u0e25\u0e22' });
     }
-
 
     // 0.2 /setup-server
     if (interaction.isChatInputCommand() && interaction.commandName === 'setup-server') {
@@ -536,40 +669,9 @@ client.on('interactionCreate', async (interaction) => {
         )
         .setFooter({ text: 'Tamjai Shop • Macro Auto-Farming' });
 
-      const selectMenu = new ActionRowBuilder().addComponents(
-        new StringSelectMenuBuilder()
-          .setCustomId('select_tamjai_package')
-          .setPlaceholder('🎯 เลือกบริการ / แพ็กเกจที่ต้องการ...')
-          .addOptions([
-            {
-              label: 'ฟาร์ม 1,000 Pearls',
-              description: 'ราคา 50 บาท (เป้าหมาย 1,000 Pearls)',
-              value: 'pkg_pearl_1k',
-              emoji: '💎'
-            },
-            {
-              label: 'ฟาร์ม 5,000 Pearls',
-              description: 'ราคา 230 บาท (เป้าหมาย 5,000 Pearls)',
-              value: 'pkg_pearl_5k',
-              emoji: '👑'
-            },
-            {
-              label: 'เหมาฟาร์ม 1 วัน (24 ชม.)',
-              description: 'ราคา 69 บาท (เล่นยาวๆ ทั้งวัน)',
-              value: 'pkg_time_1d',
-              emoji: '⏳'
-            },
-            {
-              label: 'โอนตรงพร้อมเพย์ (แนบสลิป)',
-              description: 'โอนเข้าบัญชีร้าน แล้วส่งรูปสลิปในห้องงาน',
-              value: 'pkg_transfer',
-              emoji: '🏦'
-            }
-          ])
-      );
-
-      await interaction.reply({ content: 'สร้างแผงหน้าร้านเรียบร้อยแล้ว!', ephemeral: true });
-      return interaction.channel.send({ embeds: [shopEmbed], components: [selectMenu] });
+      await interaction.reply({ content: '\u0e2a\u0e23\u0e49\u0e32\u0e07\u0e41\u0e1c\u0e07\u0e2b\u0e19\u0e49\u0e32\u0e23\u0e49\u0e32\u0e19\u0e40\u0e23\u0e35\u0e22\u0e1a\u0e23\u0e49\u0e2d\u0e22\u0e41\u0e25\u0e49\u0e27!', ephemeral: true });
+      await interaction.channel.send({ embeds: [shopEmbed] });
+      return interaction.channel.send(buildOpenTicketPanel());
     }
 
     // 2. ลูกค้าเลือกแพ็กเกจจากเมนู
