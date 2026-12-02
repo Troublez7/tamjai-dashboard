@@ -12,7 +12,10 @@ import {
   PermissionFlagsBits,
   ChannelType,
   Routes,
-  AttachmentBuilder // [PAY]
+  AttachmentBuilder, // [PAY]
+  ModalBuilder,
+  TextInputBuilder,
+  TextInputStyle
 } from 'discord.js';
 import { REST } from '@discordjs/rest';
 import { createClient } from '@supabase/supabase-js';
@@ -96,6 +99,13 @@ const SHOP_BANK = {
   accountName: 'นาย โชติพัฒน์ จึงเจริญกิจ'
 };
 
+// [SLIP] \u0e0a\u0e48\u0e2d\u0e07\u0e17\u0e32\u0e07\u0e17\u0e23\u0e39\u0e21\u0e31\u0e19\u0e19\u0e35\u0e49 (\u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e41\u0e2a\u0e14\u0e07\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25 \u2014 \u0e01\u0e32\u0e23\u0e15\u0e23\u0e27\u0e08\u0e2a\u0e25\u0e34\u0e1b\u0e43\u0e0a\u0e49 EasySlip \u0e01\u0e31\u0e1a\u0e2a\u0e25\u0e34\u0e1b\u0e18\u0e19\u0e32\u0e04\u0e32\u0e23)
+const SHOP_TRUEMONEY = {
+  label: 'TrueMoney Wallet',
+  accountNumber: '0810394483',
+  accountName: '\u0e01\u0e23\u0e38\u0e21\u0e19\u0e35\u0e48 \u0e27\u0e2d\u0e40\u0e25\u0e47\u0e17'
+};
+
 // [ROLE] ยศลูกค้า + ปุ่มรับยศที่ห้องต้อนรับ
 const CUSTOMER_ROLE_NAME = 'Customer';
 const VERIFY_BUTTON_ID = 'verify_customer';
@@ -175,6 +185,61 @@ function buildPackageMenu() {
       .setPlaceholder('\ud83c\udfaf \u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08\u0e17\u0e35\u0e48\u0e15\u0e49\u0e2d\u0e07\u0e01\u0e32\u0e23...')
       .addOptions(options)
   );
+}
+
+function buildPayMethodMenu(orderCode) {
+  return new ActionRowBuilder().addComponents(
+    new StringSelectMenuBuilder()
+      .setCustomId(`select_pay_${orderCode}`)
+      .setPlaceholder('\ud83d\udcb3 \u0e40\u0e25\u0e37\u0e2d\u0e01\u0e27\u0e34\u0e18\u0e35\u0e0a\u0e33\u0e23\u0e30...')
+      .addOptions([
+        {
+          label: '\u0e42\u0e2d\u0e19\u0e40\u0e02\u0e49\u0e32\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e18\u0e19\u0e32\u0e04\u0e32\u0e23 (\u0e41\u0e19\u0e1a\u0e2a\u0e25\u0e34\u0e1b)',
+          description: `${SHOP_BANK.bankName} ${SHOP_BANK.accountNumber}`,
+          value: 'bank'
+        },
+        {
+          label: '\u0e42\u0e2d\u0e19\u0e40\u0e02\u0e49\u0e32\u0e17\u0e23\u0e39\u0e21\u0e31\u0e19\u0e19\u0e35\u0e49',
+          description: `${SHOP_TRUEMONEY.accountNumber} (${SHOP_TRUEMONEY.accountName})`,
+          value: 'truemoney'
+        }
+      ])
+  );
+}
+
+function buildAccountInfo(payMethod, orderCode, pkg) {
+  const target = payMethod === 'truemoney' ? SHOP_TRUEMONEY : SHOP_BANK;
+  const embed = new EmbedBuilder()
+    .setColor('#FF6B00')
+    .setTitle(`\ud83c\udfe6 \u0e0a\u0e33\u0e23\u0e30\u0e40\u0e07\u0e34\u0e19 \u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c ${orderCode}`)
+    .addFields(
+      { name: '\ud83d\udce6 \u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08', value: `${pkg.name} (${pkg.price} \u0e1a\u0e32\u0e17)`, inline: false },
+      { name: '\ud83c\udfe6 \u0e0a\u0e48\u0e2d\u0e07\u0e17\u0e32\u0e07', value: target.label, inline: false },
+      { name: '\ud83d\udcb3 \u0e40\u0e25\u0e02\u0e1a\u0e31\u0e0d\u0e0a\u0e35', value: target.accountNumber, inline: true },
+      { name: '\ud83d\udc64 \u0e0a\u0e37\u0e48\u0e2d\u0e1a\u0e31\u0e0d\u0e0a\u0e35', value: target.accountName, inline: true },
+      { name: '\u2705 \u0e02\u0e31\u0e49\u0e19\u0e15\u0e2d\u0e19\u0e16\u0e31\u0e14\u0e44\u0e1b', value: '\u0e42\u0e2d\u0e19\u0e08\u0e33\u0e19\u0e27\u0e19\u0e40\u0e17\u0e48\u0e32\u0e23\u0e32\u0e04\u0e32\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08 \u0e41\u0e25\u0e49\u0e27\u0e41\u0e19\u0e1a\u0e23\u0e39\u0e1b\u0e2a\u0e25\u0e34\u0e1b\u0e43\u0e19\u0e2b\u0e49\u0e2d\u0e07\u0e19\u0e35\u0e49', inline: false }
+    )
+    .setFooter({ text: 'Tamjai Shop \u2022 \u0e23\u0e2d\u0e15\u0e23\u0e27\u0e08\u0e2a\u0e25\u0e34\u0e1b\u0e2d\u0e31\u0e15\u0e42\u0e19\u0e21\u0e31\u0e15\u0e34' });
+  return { embeds: [embed] };
+}
+
+function buildCredentialsPrompt(orderCode) {
+  const embed = new EmbedBuilder()
+    .setColor('#00E676')
+    .setTitle('\ud83d\udd10 \u0e01\u0e23\u0e2d\u0e01\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e40\u0e01\u0e21')
+    .setDescription(
+      '\u0e01\u0e14\u0e1b\u0e38\u0e48\u0e21\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e01\u0e23\u0e2d\u0e01 **ID** \u0e41\u0e25\u0e30 **PASSWORD**\n' +
+      '\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e08\u0e30\u0e16\u0e39\u0e01\u0e2a\u0e48\u0e07\u0e41\u0e1a\u0e1a\u0e2a\u0e48\u0e27\u0e19\u0e15\u0e31\u0e27 \u0e44\u0e21\u0e48\u0e1b\u0e23\u0e32\u0e01\u0e0f\u0e43\u0e19\u0e2b\u0e49\u0e2d\u0e07'
+    )
+    .setFooter({ text: `\u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c ${orderCode}` });
+  const row = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId(`open_creds_${orderCode}`)
+      .setLabel('\u0e01\u0e23\u0e2d\u0e01 ID / PASSWORD')
+      .setStyle(ButtonStyle.Primary)
+      .setEmoji('\ud83d\udd10')
+  );
+  return { embeds: [embed], components: [row] };
 }
 
 async function getTicketCategory(guild) {
@@ -267,6 +332,10 @@ async function settleTransferOrder(order, message) {
   if (!updated?.length) return message.reply('ℹ️ ออเดอร์นี้ได้รับการยืนยันไปแล้ว');
 
   console.log(`💰 Slip verified: ${order.order_code} (${d.amountInSlip} THB, ref ${transRef})`);
+
+  // [INFO] ขอ ID / PASSWORD จากลูกค้าผ่านฟอร์ม Modal
+  await message.channel.send(buildCredentialsPrompt(order.order_code)).catch(() => {});
+  return;
   await message.reply({
     content: `✅ ได้รับยอด **${d.amountInSlip} บาท** แล้ว ออเดอร์ **${order.order_code}** พร้อมเริ่มงาน`,
     allowed_mentions: { parse: [] }
@@ -675,6 +744,85 @@ client.on('interactionCreate', async (interaction) => {
     }
 
     // 2. ลูกค้าเลือกแพ็กเกจจากเมนู
+    // --- เปิดฟอร์มกรอก ID / PASSWORD ---
+    if (interaction.isButton() && interaction.customId.startsWith('open_creds_')) {
+      const orderCode = interaction.customId.replace('open_creds_', '');
+      const modal = new ModalBuilder()
+        .setCustomId(`creds_${orderCode}`)
+        .setTitle('\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e40\u0e01\u0e21')
+        .addComponents(
+          new ActionRowBuilder().addComponents(
+            new TextInputBuilder()
+              .setCustomId('game_id')
+              .setLabel('ID')
+              .setStyle(TextInputStyle.Short)
+              .setRequired(true)
+          ),
+          new ActionRowBuilder().addComponents(
+            new TextInputBuilder()
+              .setCustomId('game_password')
+              .setLabel('PASSWORD')
+              .setStyle(TextInputStyle.Short)
+              .setRequired(true)
+          )
+        );
+      return interaction.showModal(modal);
+    }
+
+    // --- รับข้อมูลจาก Modal ---
+    if (interaction.isModalSubmit() && interaction.customId.startsWith('creds_')) {
+      const orderCode = interaction.customId.replace('creds_', '');
+      const gameId = interaction.fields.getTextInputValue('game_id');
+      const gamePw = interaction.fields.getTextInputValue('game_password');
+
+      const { data: order } = await supabase.from('orders')
+        .select('id, order_code, status')
+        .eq('order_code', orderCode).maybeSingle();
+      if (!order) {
+        return interaction.reply({ content: '\u274c \u0e44\u0e21\u0e48\u0e1e\u0e1a\u0e2d\u0e2d\u0e40\u0e14\u0e2d\u0e23\u0e4c\u0e19\u0e35\u0e49', ephemeral: true });
+      }
+
+      const { error } = await supabase.from('orders')
+        .update({ game_id: gameId, game_password: gamePw })
+        .eq('id', order.id);
+      if (error) {
+        console.error('Save credentials failed:', error.message);
+        return interaction.reply({ content: '\u26a0\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08 \u0e01\u0e23\u0e38\u0e13\u0e32\u0e41\u0e08\u0e49\u0e07\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19', ephemeral: true });
+      }
+
+      console.log(`\ud83d\udd10 Credentials saved for ${orderCode}`);
+      return interaction.reply({ content: '\u2705 \u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e40\u0e23\u0e35\u0e22\u0e1a\u0e23\u0e49\u0e2d\u0e22 \u0e23\u0e2d\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19\u0e15\u0e23\u0e27\u0e08\u0e2a\u0e2d\u0e1a \u0e41\u0e25\u0e49\u0e27\u0e40\u0e23\u0e34\u0e48\u0e21\u0e07\u0e32\u0e19\u0e15\u0e48\u0e2d', ephemeral: true });
+    }
+
+    // --- เลือกวิธีชำระเงิน (ในห้องตั๋ว) ---
+    if (interaction.isStringSelectMenu() && interaction.customId.startsWith('select_pay_')) {
+      await interaction.deferUpdate();
+      const orderCode = interaction.customId.replace('select_pay_', '');
+      const payMethod = interaction.values[0];
+
+      const { data: order } = await supabase.from('orders')
+        .select('id, order_code, package_name, target, metric, status')
+        .eq('order_code', orderCode).maybeSingle();
+      if (!order) {
+        return interaction.followUp({ content: '❌ ไม่พบออเดอร์นี้ กรุณาติดต่อแอดมิน', ephemeral: true });
+      }
+      const pkg = Object.values(PACKAGES).find(p => p.name === order.package_name);
+      if (!pkg) {
+        return interaction.followUp({ content: '❌ ไม่พบแพ็กเกจของออเดอร์นี้', ephemeral: true });
+      }
+
+      await supabase.from('orders')
+        .update({ payment_method: payMethod === 'bank' ? 'transfer' : 'truemoney' })
+        .eq('id', order.id);
+
+      await interaction.channel.send({
+        content: `<@${interaction.user.id}>`,
+        ...buildAccountInfo(payMethod, orderCode, pkg),
+        allowed_mentions: { users: [interaction.user.id] }
+      });
+      return;
+    }
+
     if (interaction.isStringSelectMenu() && interaction.customId === 'select_tamjai_package') {
       await interaction.deferReply({ ephemeral: true });
 
@@ -746,6 +894,13 @@ client.on('interactionCreate', async (interaction) => {
         return interaction.editReply({ content: '❌ สร้างออเดอร์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง' });
       }
       console.log(`✅ Order ${orderCode} saved (ID: ${savedOrder?.id}) รอชำระเงิน`);
+
+      // [PAY] เลือกวิธีชำระเงินในห้องตั๋ว
+      await channel.send({
+        content: `🧾 ออเดอร์ **${orderCode}** — ${pkg.name} (${pkg.price} บาท)\nเลือกช่องทางชำระเงินด้านล่าง`,
+        components: [buildPayMethodMenu(orderCode)]
+      });
+      return interaction.editReply({ content: `✅ เปิดห้องงานของคุณแล้ว: <#${channel.id}>` });
 
       // [SLIP] ออเดอร์โอนตรง: ส่งเลขบัญชีร้าน แล้วรอลูกค้าแนบสลิปในห้องนี้
       if (isTransfer) {
