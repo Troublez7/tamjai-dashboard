@@ -491,22 +491,29 @@ client.on('interactionCreate', async (interaction) => {
     }
 
     // 0.1 \u0e1b\u0e38\u0e48\u0e21\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e15\u0e31\u0e27\u0e15\u0e19
-    if (interaction.isButton() && interaction.customId === VERIFY_BUTTON_ID) {
+        if (interaction.isButton() && interaction.customId === VERIFY_BUTTON_ID) {
       await interaction.deferReply({ ephemeral: true });
       const guild = interaction.guild;
       const role = guild.roles.cache.find(r => r.name === CUSTOMER_ROLE_NAME);
       if (!role) {
-        return interaction.editReply({ content: '\u26a0\u0e23\u0e30\u0e1a\u0e1a\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e1e\u0e23\u0e49\u0e2d\u0e21 \u0e01\u0e23\u0e38\u0e13\u0e32\u0e15\u0e34\u0e14\u0e15\u0e48\u0e2d\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19' });
+        return interaction.editReply({ content: '⚠️ ระบบยังไม่พร้อม กรุณาติดต่อแอดมิน' });
       }
+
+      // กดรอบสองขึ้นไป = ปฏิเสธ
+      if (interaction.member.roles.cache.has(role.id)) {
+        return interaction.editReply({ content: '❌ คุณยืนยันตัวตนไปแล้ว ไม่ต้องกดซ้ำ' });
+      }
+
       try {
         await interaction.member.roles.add(role);
       } catch (e) {
         console.error('Role add failed:', e.message);
-        return interaction.editReply({ content: '\u26a0\u0e40\u0e1e\u0e34\u0e48\u0e21\u0e22\u0e28\u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08 \u0e01\u0e23\u0e38\u0e13\u0e32\u0e41\u0e08\u0e49\u0e07\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19' });
+        return interaction.editReply({ content: '⚠️ เพิ่มยศไม่สำเร็จ กรุณาแจ้งแอดมิน' });
       }
-      console.log(`\u2705 ${interaction.user.tag} verified as ${CUSTOMER_ROLE_NAME}`);
-      return interaction.editReply({ content: '\u2705 \u0e22\u0e34\u0e19\u0e14\u0e35\u0e15\u0e49\u0e2d\u0e19\u0e23\u0e31\u0e1a! \u0e2b\u0e49\u0e2d\u0e07\u0e2a\u0e31\u0e48\u0e07\u0e07\u0e32\u0e19\u0e40\u0e1b\u0e34\u0e14\u0e43\u0e2b\u0e49\u0e04\u0e38\u0e13\u0e41\u0e25\u0e49\u0e27 \u0e44\u0e1b\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08\u0e44\u0e14\u0e49\u0e40\u0e25\u0e22' });
+      console.log(`✅ ${interaction.user.tag} verified as ${CUSTOMER_ROLE_NAME}`);
+      return interaction.editReply({ content: '✅ ยินดีต้อนรับ! ห้องสั่งงานเปิดให้คุณแล้ว ไปเลือกแพ็กเกจได้เลย' });
     }
+
 
     // 0.2 /setup-server
     if (interaction.isChatInputCommand() && interaction.commandName === 'setup-server') {
