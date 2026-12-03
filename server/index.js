@@ -292,28 +292,7 @@ async function countOpenTickets(guild) {
 }
 
 // [SLIP] ตรวจสลิปโอนเงินอัตโนมัติกับ EasySlip API v2
-// [TEST] โหมดทดสอบ: ตั้ง SLIP_TEST_MODE=true ใน Railway เพื่อข้ามการตรวจ EasySlip
-const SLIP_TEST_MODE = process.env.SLIP_TEST_MODE === 'true';
-
 async function verifySlip(buffer, fileName, expectedAmount, remark) {
-  if (SLIP_TEST_MODE) {
-    // ไม่เรียก EasySlip เลย: ใช้สลิปอะไรก็ได้
-    const fakeRef = `TEST-${Date.now()}`;
-    return {
-      status: 200,
-      json: {
-        success: true,
-        data: {
-          isDuplicate: false,
-          matchedAccount: { nameTh: SHOP_BANK.accountName },
-          amountInSlip: expectedAmount,
-          isAmountMatched: true,
-          rawSlip: { date: new Date().toISOString(), transRef: fakeRef }
-        }
-      }
-    };
-  }
-
   const form = new FormData();
   form.append('image', new Blob([buffer]), fileName || 'slip.jpg');
   form.append('matchAmount', String(expectedAmount));
@@ -679,31 +658,67 @@ async function setupServer(guild) {
 }
 
 // [SETUP] ลบห้องและหมวดหมู่ทั้งหมดที่บอทสร้าง (Server-Layout + หมวดตั๋ว + ห้อง tj-)
+// [SETUP] ลบห้องตั๋วทั้งหมด (tj-xxxx)
+async function deleteAllTickets(guild) {
+  const removed = [];
+  const tickets = guild.channels.cache.filter(
+    c => c.type === ChannelType.GuildText && c.name.startsWith('tj-')
+  );
+  for (const ch of tickets.values()) {
+    try {
+      await ch.delete();
+      removed.push(ch.name);
+    } catch (e) {
+      console.error(`Delete ${ch.name} failed:`, e.message);
+    }
+  }
+  console.log(`Ticket cleanup done (${removed.length} removed)`);
+  return removed;
+}
+
+// [SETUP] ล้างเซิร์ฟเวอร์: ลบทุกห้องและหมวดหมู่ ยกเว้นห้องตั๋ว (tj-xxxx)
 async function deleteServer(guild) {
   const removed = [];
-  const catNames = new Set(SERVER_LAYOUT.map(g => g.category));
-  catNames.add(TICKET_CATEGORY_NAME);
-  catNames.add('\ud83d\udd12 \u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e23\u0e49\u0e32\u0e19');
-  catNames.add('\ud83d\udce3 \u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e23\u0e49\u0e32\u0e19');
-  catNames.add('\ud83c\udfea \u0e23\u0e30\u0e1a\u0e1a\u0e23\u0e49\u0e32\u0e19');
-  catNames.add('\ud83d\udcac \u0e41\u0e0a\u0e17 & \u0e1e\u0e39\u0e14\u0e04\u0e38\u0e22');
+  const kept = [];
+
+  // หมวดหมู่ที่ต้องเก็บไว้เพราะมีห้องตั๋วอยู่ข้างใน
+  const protectedCats = new Set([TICKET_CATEGORY_NAME]);
 
   const targets = guild.channels.cache.filter(c => {
-    if (c.type === ChannelType.GuildCategory) return catNames.has(c.name);
-    if (c.type === ChannelType.GuildText) {
-      if (c.name.startsWith('tj-')) return true;
-      return c.parentId && guild.channels.cache.get(c.parentId)?.name
-        && catNames.has(guild.channels.cache.get(c.parentId).name);
+    // ห้องตั๋ว = เก็บไว้เสมอ
+    if (c.type === ChannelType.GuildText && c.name.startsWith('tj-')) {
+      kept.push(c.name);
+      return false;
+    }
+    // หมวดหมู่ของตั๋ว = เก็บไว้
+    if (c.type === ChannelType.GuildCategory && protectedCats.has(c.name)) {
+      kept.push(c.name);
+      return false;
+    }
+    // ห้องอื่น ๆ ทั้งหมดที่ลบได้ -> ลบ
+    if (c.type === ChannelType.GuildText || c.type === ChannelType.GuildCategory) {
+      return true;
     }
     return false;
   });
 
-  for (const ch of targets.values()) {
-    await ch.delete().catch(e => console.error(`Delete ${ch.name} failed:`, e.message));
-    removed.push(ch.name);
+  // ลบห้องก่อน แล้วค่อยลบหมวดหมู่ (ถ้าไม่มีห้องข้างในแล้ว)
+  const sorted = [...targets.values()].sort((a, b) => {
+    const rank = c => (c.type === ChannelType.GuildText ? 0 : 1);
+    return rank(a) - rank(b);
+  });
+
+  for (const ch of sorted) {
+    try {
+      await ch.delete();
+      removed.push(ch.name);
+    } catch (e) {
+      console.error(`Delete ${ch.name} failed:`, e.message);
+    }
   }
-  console.log(`Server cleanup done (${removed.length} removed)`);
-  return removed;
+
+  console.log(`Server cleanup done (${removed.length} removed, ${kept.length} kept)`);
+  return { removed, kept };
 }
 
 // --- ลงทะเบียนคำสั่งแบบเคลียร์ของเก่า ให้เหลืออันเดียว ---
@@ -734,11 +749,15 @@ async function registerSlashCommands() {
             {
               name: 'setup-delete',
               description: 'ลบห้องและหมวดหมู่ทั้งหมดที่บอทสร้าง (ใช้ด้วยความระมัดระวัง)'
+            },
+            {
+              name: 'setup-dticket',
+              description: 'ลบห้องตั๋วทั้งหมด (tj-xxxx)'
             }
           ]
         }
       );
-      console.log(`Successfully synced 4 commands for Guild: ${guildId}`);
+      console.log(`Successfully synced 5 commands for Guild: ${guildId}`);
     }
   } catch (error) {
     console.error('Failed to register commands:', error.message);
@@ -863,6 +882,18 @@ client.on('interactionCreate', async (interaction) => {
       return interaction.editReply({ content: '\u2705 \u0e22\u0e34\u0e19\u0e14\u0e35\u0e15\u0e49\u0e2d\u0e19\u0e23\u0e31\u0e1a! \u0e2b\u0e49\u0e2d\u0e07\u0e2a\u0e31\u0e48\u0e07\u0e07\u0e32\u0e19\u0e40\u0e1b\u0e34\u0e14\u0e43\u0e2b\u0e49\u0e04\u0e38\u0e13\u0e41\u0e25\u0e49\u0e27 \u0e44\u0e1b\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08\u0e44\u0e14\u0e49\u0e40\u0e25\u0e22' });
     }
 
+    // 0.15 /setup-dticket ลบห้องตั๋วทั้งหมด (แอดมินเท่านั้น)
+    if (interaction.isChatInputCommand() && interaction.commandName === 'setup-dticket') {
+      const isAdmin = interaction.member.permissions.has(PermissionFlagsBits.ManageChannels);
+      if (!isAdmin) {
+        return interaction.reply({ content: '\u26d4 \u0e40\u0e09\u0e1e\u0e32\u0e30\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19\u0e40\u0e17\u0e48\u0e32\u0e19\u0e31\u0e49\u0e19\u0e17\u0e35\u0e48\u0e25\u0e1a\u0e15\u0e31\u0e4b\u0e27\u0e44\u0e14\u0e49', ephemeral: true });
+      }
+      await interaction.deferReply({ ephemeral: true });
+      const removed = await deleteAllTickets(interaction.guild);
+      const list = removed.length ? removed.join('\n') : '\u0e44\u0e21\u0e48\u0e21\u0e35\u0e2b\u0e49\u0e2d\u0e07\u0e15\u0e31\u0e4b\u0e27\u0e17\u0e35\u0e48\u0e15\u0e49\u0e2d\u0e07\u0e25\u0e1a';
+      return interaction.editReply({ content: `\ud83c\udf9f\ufe0f \u0e25\u0e1a\u0e2b\u0e49\u0e2d\u0e07\u0e15\u0e31\u0e4b\u0e27\u0e40\u0e23\u0e35\u0e22\u0e1a\u0e23\u0e49\u0e2d\u0e22 (${removed.length})\n${list}` });
+    }
+
     // 0.2 /setup-delete ลบห้องทั้งหมด (แอดมินเท่านั้น)
     if (interaction.isChatInputCommand() && interaction.commandName === 'setup-delete') {
       const isAdmin = interaction.member.permissions.has(PermissionFlagsBits.ManageChannels);
@@ -870,9 +901,15 @@ client.on('interactionCreate', async (interaction) => {
         return interaction.reply({ content: '\u26d4 \u0e40\u0e09\u0e1e\u0e32\u0e30\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19\u0e40\u0e17\u0e48\u0e32\u0e19\u0e31\u0e49\u0e19\u0e17\u0e35\u0e48\u0e25\u0e1a\u0e44\u0e14\u0e49', ephemeral: true });
       }
       await interaction.deferReply({ ephemeral: true });
-      const removed = await deleteServer(interaction.guild);
-      const summary = removed.length ? removed.join('\n') : 'no channels matched';
-      return interaction.editReply({ content: `\ud83d\uddd1\ufe0f \u0e25\u0e1a\u0e40\u0e23\u0e35\u0e22\u0e1a\u0e23\u0e49\u0e2d\u0e22 (${removed.length})\n${summary}` });
+      const { removed, kept } = await deleteServer(interaction.guild);
+      const removedText = removed.length ? removed.join('\n') : '\u0e44\u0e21\u0e48\u0e21\u0e35\u0e2b\u0e49\u0e2d\u0e07\u0e17\u0e35\u0e48\u0e15\u0e49\u0e2d\u0e07\u0e25\u0e1a';
+      const keptText = kept.length ? kept.join('\n') : '-';
+      return interaction.editReply({
+        content:
+          `\ud83d\uddd1\ufe0f \u0e25\u0e49\u0e32\u0e07\u0e40\u0e2a\u0e34\u0e23\u0e4c\u0e1f\u0e40\u0e27\u0e2d\u0e23\u0e4c\u0e40\u0e23\u0e35\u0e22\u0e1a\u0e23\u0e49\u0e2d\u0e22\n\n` +
+          `\u2705 \u0e25\u0e1a\u0e41\u0e25\u0e49\u0e27 (${removed.length})\n${removedText}\n\n` +
+          `\ud83d\udc9a \u0e40\u0e01\u0e47\u0e1a\u0e44\u0e27\u0e49 (${kept.length})\n${keptText}`
+      });
     }
 
     // 0.3 /setup-server
