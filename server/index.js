@@ -340,8 +340,9 @@ async function getTicketCategoryByName(guild, name) {
   );
   if (!parent) {
     parent = await guild.channels.create({ name, type: ChannelType.GuildCategory });
-    await parent.permissionOverwrites.edit(guild.roles.everyone.id, { ViewChannel: false }).catch(() => {});
-    await parent.permissionOverwrites.edit(client.user.id, {
+    // ตั้งสิทธิ์แบบไม่รอผลลัพธ์ เพื่อไม่ให้คำสั่งค้าง
+    parent.permissionOverwrites.edit(guild.roles.everyone.id, { ViewChannel: false }).catch(() => {});
+    parent.permissionOverwrites.edit(client.user.id, {
       ViewChannel: true, SendMessages: true, ManageChannels: true
     }).catch(() => {});
   }
