@@ -105,6 +105,9 @@ const SHOP_QR_URL = process.env.SHOP_QR_URL || '';
 // [ROLE] รูปที่แสดงบนการ์ดต้อนรับ (วางลิงก์รูป หรือใช้ไฟล์ใน repo)
 const WELCOME_BANNER_URL = process.env.WELCOME_BANNER_URL || '';
 
+// [SHOP] รูปที่แสดงบนแผงร้าน (setup-shop)
+const SHOP_BANNER_URL = process.env.SHOP_BANNER_URL || '';
+
 // ทำความสะอาดลิงก์: ตัด < > และช่องว่างที่ติดมาจากการคัดลอกใน Discord
 function cleanUrl(raw) {
   const v = String(raw || '').trim().replace(/^<+/, '').replace(/>+$/, '').trim();
@@ -117,8 +120,10 @@ function cleanUrl(raw) {
 }
 
 const WELCOME_BANNER = cleanUrl(WELCOME_BANNER_URL);
+const SHOP_BANNER = cleanUrl(SHOP_BANNER_URL);
 const SHOP_QR = cleanUrl(SHOP_QR_URL);
 if (WELCOME_BANNER_URL && !WELCOME_BANNER) console.warn('WELCOME_BANNER_URL is not a valid URL - banner skipped');
+if (SHOP_BANNER_URL && !SHOP_BANNER) console.warn('SHOP_BANNER_URL is not a valid URL - shop banner skipped');
 if (SHOP_QR_URL && !SHOP_QR) console.warn('SHOP_QR_URL is not a valid URL - QR skipped');
 
 // [SLIP] \u0e0a\u0e48\u0e2d\u0e07\u0e17\u0e32\u0e07\u0e17\u0e23\u0e39\u0e21\u0e31\u0e19\u0e19\u0e35\u0e49 (\u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e41\u0e2a\u0e14\u0e07\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25 \u2014 \u0e01\u0e32\u0e23\u0e15\u0e23\u0e27\u0e08\u0e2a\u0e25\u0e34\u0e1b\u0e43\u0e0a\u0e49 EasySlip \u0e01\u0e31\u0e1a\u0e2a\u0e25\u0e34\u0e1b\u0e18\u0e19\u0e32\u0e04\u0e32\u0e23)
@@ -159,6 +164,9 @@ function buildVerifyPanel() {
 const TICKET_OPEN_BUTTON_ID = 'ticket_open';
 const TICKET_CLOSE_BUTTON_ID = 'ticket_close';
 const TICKET_CATEGORY_NAME = '\ud83c\udf9f\ufe0f \u0e15\u0e31\u0e27';
+// [TICKET] แอดมิน: ตั๋วสอบถาม เปิดในหมวด 'ติดต่อแอดมิน' รหัส adm-xxxx
+const ADMIN_TICKET_CATEGORY_NAME = '\ud83d\udcd9 \u0e15\u0e34\u0e14\u0e15\u0e48\u0e2d\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19';
+const ADMIN_TICKET_BUTTON_ID = 'admin_ticket_open';
 const MAX_OPEN_TICKETS = 50;
 
 function buildOpenTicketPanel() {
@@ -170,12 +178,20 @@ function buildOpenTicketPanel() {
       '\u0e01\u0e14\u0e1b\u0e38\u0e48\u0e21\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14\u0e2b\u0e49\u0e2d\u0e07\u0e2a\u0e31\u0e48\u0e07\u0e07\u0e32\u0e19\u0e2a\u0e48\u0e27\u0e19\u0e15\u0e31\u0e27 \u0e41\u0e25\u0e49\u0e27\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08\u0e14\u0e49\u0e32\u0e19\u0e43\u0e19\u0e44\u0e14\u0e49\u0e40\u0e25\u0e22'
     )
     .setFooter({ text: 'Tamjai Shop' });
+
+  if (SHOP_BANNER) embed.setImage(SHOP_BANNER);
+
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(TICKET_OPEN_BUTTON_ID)
       .setLabel('\u0e40\u0e1b\u0e34\u0e14\u0e15\u0e31\u0e4b\u0e27')
       .setStyle(ButtonStyle.Secondary)
-      .setEmoji('\ud83c\udf9f\ufe0f')
+      .setEmoji('\ud83c\udf9f\ufe0f'),
+    new ButtonBuilder()
+      .setCustomId(ADMIN_TICKET_BUTTON_ID)
+      .setLabel('\u0e15\u0e34\u0e14\u0e15\u0e48\u0e2d\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19')
+      .setStyle(ButtonStyle.Secondary)
+      .setEmoji('\ud83d\udcd9')
   );
   return { embeds: [embed], components: [row] };
 }
@@ -296,14 +312,22 @@ function buildPaymentCard(orderCode, pkg) {
   return out;
 }
 
-async function getTicketCategory(guild) {
+async function getTicketCategoryByName(guild, name) {
   let parent = guild.channels.cache.find(
-    c => c.type === ChannelType.GuildCategory && c.name === TICKET_CATEGORY_NAME
+    c => c.type === ChannelType.GuildCategory && c.name === name
   );
   if (!parent) {
-    parent = await guild.channels.create({ name: TICKET_CATEGORY_NAME, type: ChannelType.GuildCategory });
+    parent = await guild.channels.create({ name, type: ChannelType.GuildCategory });
+    await parent.permissionOverwrites.edit(guild.roles.everyone.id, { ViewChannel: false }).catch(() => {});
+    await parent.permissionOverwrites.edit(client.user.id, {
+      ViewChannel: true, SendMessages: true, ManageChannels: true
+    }).catch(() => {});
   }
   return parent;
+}
+
+async function getTicketCategory(guild) {
+  return getTicketCategoryByName(guild, TICKET_CATEGORY_NAME);
 }
 
 async function countOpenTickets(guild) {
@@ -852,6 +876,67 @@ client.on('interactionCreate', async (interaction) => {
       return interaction.editReply({ content: `\u2705 \u0e40\u0e1b\u0e34\u0e14\u0e15\u0e31\u0e4b\u0e27\u0e41\u0e25\u0e49\u0e27: <#${ch.id}>` });
     }
 
+    // --- เปิดตั๋วติดต่อแอดมิน (adm-xxxx หมวด ติดต่อแอดมิน) ---
+    if (interaction.isButton() && interaction.customId === ADMIN_TICKET_BUTTON_ID) {
+      await interaction.deferReply({ ephemeral: true });
+      const guild = interaction.guild;
+
+      const parent = await getTicketCategoryByName(guild, ADMIN_TICKET_CATEGORY_NAME);
+      const mine = guild.channels.cache.find(
+        c => c.type === ChannelType.GuildText && c.parentId === parent.id &&
+             c.name.startsWith('adm-') && c.permissionOverwrites.cache.has(interaction.user.id)
+      );
+      if (mine) {
+        return interaction.editReply({ content: `\u2139\u0e04\u0e38\u0e13\u0e21\u0e35\u0e2b\u0e49\u0e2d\u0e07\u0e2a\u0e2d\u0e1a\u0e16\u0e32\u0e21\u0e2d\u0e22\u0e39\u0e48\u0e41\u0e25\u0e49\u0e27: <#${mine.id}>` });
+      }
+
+      const ticketCode = `ADM-${Math.floor(1000 + Math.random() * 9000)}`;
+      const ch = await guild.channels.create({
+        name: `adm-${ticketCode.slice(-4)}`,
+        type: ChannelType.GuildText,
+        parent: parent.id,
+        permissionOverwrites: [
+          { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+          {
+            id: interaction.user.id,
+            allow: [
+              PermissionFlagsBits.ViewChannel,
+              PermissionFlagsBits.SendMessages,
+              PermissionFlagsBits.ReadMessageHistory,
+              PermissionFlagsBits.AttachFiles
+            ]
+          },
+          {
+            id: client.user.id,
+            allow: [
+              PermissionFlagsBits.ViewChannel,
+              PermissionFlagsBits.SendMessages,
+              PermissionFlagsBits.ReadMessageHistory,
+              PermissionFlagsBits.ManageChannels
+            ]
+          }
+        ]
+      });
+
+      const embed = new EmbedBuilder()
+        .setColor('#FFFFFF')
+        .setTitle(`\ud83d\udcd9 \u0e15\u0e34\u0e14\u0e15\u0e48\u0e2d\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19 \u2014 ${ticketCode}`)
+        .setDescription(
+          '\u0e2a\u0e2d\u0e1a\u0e16\u0e32\u0e21\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25 \u0e2b\u0e23\u0e37\u0e2d\u0e41\u0e08\u0e49\u0e07\u0e1b\u0e31\u0e0d\u0e2b\u0e32\u0e01\u0e32\u0e23\u0e43\u0e0a\u0e49\u0e07\u0e32\u0e19\u0e44\u0e14\u0e49\u0e17\u0e35\u0e48\u0e2b\u0e49\u0e2d\u0e07\u0e19\u0e35\u0e49'
+        )
+        .setFooter({ text: 'Tamjai Shop' });
+      if (SHOP_BANNER) embed.setImage(SHOP_BANNER);
+
+      await ch.send({
+        content: `<@${interaction.user.id}> \u0e17\u0e35\u0e21\u0e07\u0e32\u0e19\u0e08\u0e30\u0e15\u0e2d\u0e1a\u0e04\u0e38\u0e13\u0e43\u0e19\u0e2b\u0e49\u0e2d\u0e07\u0e19\u0e35\u0e49`,
+        embeds: [embed],
+        allowed_mentions: { users: [interaction.user.id] }
+      });
+      await ch.send({ components: [buildCloseRow()] });
+
+      return interaction.editReply({ content: `\u2705 \u0e40\u0e1b\u0e34\u0e14\u0e2b\u0e49\u0e2d\u0e07\u0e2a\u0e2d\u0e1a\u0e16\u0e32\u0e21\u0e41\u0e25\u0e49\u0e27: <#${ch.id}>` });
+    }
+
     // --- ปิดตั๋ว (แอดมินเท่านั้น) ---
     if (interaction.isButton() && interaction.customId === TICKET_CLOSE_BUTTON_ID) {
       const isAdmin = interaction.member.permissions.has(PermissionFlagsBits.ManageChannels);
@@ -963,6 +1048,7 @@ client.on('interactionCreate', async (interaction) => {
           '• บอทจะเปิดห้องส่วนตัว `#tj-xxxx` พร้อม QR พร้อมเพย์ให้ทันที'
         )
         .setFooter({ text: 'Tamjai Shop • Macro Auto-Farming' });
+      if (SHOP_BANNER) shopEmbed.setImage(SHOP_BANNER);
 
       await interaction.reply({ content: '\u0e2a\u0e23\u0e49\u0e32\u0e07\u0e41\u0e1c\u0e07\u0e2b\u0e19\u0e49\u0e32\u0e23\u0e49\u0e32\u0e19\u0e40\u0e23\u0e35\u0e22\u0e1a\u0e23\u0e49\u0e2d\u0e22\u0e41\u0e25\u0e49\u0e27!', ephemeral: true });
       return interaction.channel.send(buildOpenTicketPanel());
