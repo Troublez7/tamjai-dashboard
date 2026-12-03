@@ -640,20 +640,12 @@ async function setupServer(guild) {
   const created = [];
   const role = guild.roles.cache.find(r => r.name === CUSTOMER_ROLE_NAME || r.name.startsWith(CUSTOMER_ROLE_NAME));
 
-  if (!role) {
-    console.warn(`Role ${CUSTOMER_ROLE_NAME} not found - channels will be hidden from everyone`);
-  }
-
-  // สิทธิ์มาตรฐาน: ซ่อนจาก @everyone, ให้เฉพาะยศ Customer (+ บอท)
-  const baseOverwrites = (extra = []) => {
-    const ow = [
-      { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
-      { id: client.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ManageChannels] }
-    ];
-    if (role) {
-      ow.push({ id: role.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory] });
-    }
-    return ow.concat(extra);
+  if (!role) throw new Error('ไม่พบยศ VERIFIED');
+  const perms = { ViewChannel: true, SendMessages: true, ReadMessageHistory: true };
+  const apply = async channel => {
+    await channel.permissionOverwrites.edit(client.user.id, perms);
+    await channel.permissionOverwrites.edit(role.id, perms);
+    await channel.permissionOverwrites.edit(guild.roles.everyone.id, { ViewChannel: false });
   };
 
   for (const group of SERVER_LAYOUT) {
@@ -664,46 +656,35 @@ async function setupServer(guild) {
       parent = await guild.channels.create({
         name: group.category,
         type: ChannelType.GuildCategory,
-        permissionOverwrites: baseOverwrites()
+        permissionOverwrites: [
+          { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+          ...[client.user.id, role.id].map(id => ({ id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] }))
+        ]
       });
       created.push(`category ${group.category}`);
-    } else {
-      // หมวดที่มีอยู่แล้ว: อัปเดตสิทธิ์ให้ตรงกัน
-      await parent.permissionOverwrites.set(baseOverwrites()).catch(() => {});
     }
-
+    await apply(parent);
     for (const item of group.channels) {
       const name = typeof item === 'string' ? item : item.name;
-      const locked = typeof item === 'object' && item.locked;
-
-      const exists = guild.channels.cache.find(
-        c => c.type === ChannelType.GuildText && c.parentId === parent.id &&
-             (c.name === name || c.name.includes(name))
-      );
-      if (exists) continue;
-
-      await guild.channels.create({
-        name,
-        type: ChannelType.GuildText,
-        parent: parent.id,
-        permissionOverwrites: baseOverwrites(
-          locked
-            ? [{ id: role ? role.id : guild.roles.everyone.id, deny: [PermissionFlagsBits.SendMessages] }]
-            : []
-        )
-      });
-      created.push(`#${name}`);
+      if (name === 'ยินดีต้อนรับ' || name === 'ยืนยันตัวตน') {
+        const onboarding = guild.channels.cache.find(c => c.type === ChannelType.GuildText && c.parentId === parent.id && c.name === name);
+        if (!onboarding) {
+          await guild.channels.create({ name, type: ChannelType.GuildText, parent: parent.id });
+          created.push(`#${name}`);
+        }
+        continue;
+      }
+      let channel = guild.channels.cache.find(c => c.type === ChannelType.GuildText && c.parentId === parent.id && c.name.endsWith(name));
+      if (!channel) {
+        channel = await guild.channels.create({ name, type: ChannelType.GuildText, parent: parent.id });
+        created.push(`#${name}`);
+      }
+      await apply(channel);
     }
   }
 
-  // ซ่อนหมวดตั๋วจาก @everyone ด้วย (ตั๋วเห็นเฉพาะเจ้าของอยู่แล้ว)
-  const ticketCat = guild.channels.cache.find(
-    c => c.type === ChannelType.GuildCategory && c.name === TICKET_CATEGORY_NAME
-  );
-  if (ticketCat) await ticketCat.permissionOverwrites.set(baseOverwrites()).catch(() => {});
-
   console.log(`Server structure ready (${created.length} created)`);
-  return created;
+  return created.length ? created : ['อัปเดตสิทธิ์ห้องเดิมแล้ว'];
 }
 
 // [SETUP] ลบห้องและหมวดหมู่ทั้งหมดที่บอทสร้าง (Server-Layout + หมวดตั๋ว + ห้อง tj-)
@@ -963,6 +944,7 @@ client.on('interactionCreate', async (interaction) => {
 
     // 0.3 /setup-server
     if (interaction.isChatInputCommand() && interaction.commandName === 'setup-server') {
+      if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels)) return interaction.reply({ content: 'ต้องมีสิทธิ์จัดการห้อง', ephemeral: true });
       await interaction.deferReply({ ephemeral: true });
       const created = await setupServer(interaction.guild);
       const summary = created.length ? created.join('\n') : 'no changes needed';
