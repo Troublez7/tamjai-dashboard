@@ -490,7 +490,7 @@ function createControlPanel(orderCode, pkgName, targetText) {
     .setDescription('ระบบฟาร์ม Macro กำลังดำเนินการ (ปลอดภัย 100% ไร้สคริปต์)')
     .addFields(
       { name: '📦 แพ็กเกจ', value: pkgName, inline: true },
-      { name: '🎯 คำสั่งซื้อ', value: targetText, inline: true },
+      { name: '🎯 เป้าหมาย', value: targetText, inline: true },
       { name: '📊 สถานะ', value: '🟢 ฟาร์มปกติ (Active)', inline: true },
       { name: '⏸️ สิทธิ์การพัก', value: 'โควตาพักได้ 3 ครั้ง (ไม่เกิน 24 ชม.)', inline: false }
     )
@@ -596,13 +596,49 @@ app.listen(Number(process.env.PORT || 3001), () => console.log('Health server re
 
 // --- [SETUP] สร้างโครงเซิร์ฟเวอร์ร้าน (รันซ้ำได้ ไม่สร้างห้องซ้ำ) ---
 const SERVER_LAYOUT = [
-  { category: '\ud83d\udce2 \u0e1b\u0e23\u0e30\u0e0a\u0e32\u0e2a\u0e31\u0e21\u0e1e\u0e31\u0e19\u0e18\u0e4c', channels: ['\u0e22\u0e34\u0e19\u0e14\u0e35\u0e15\u0e49\u0e2d\u0e19\u0e23\u0e31\u0e1a', '\u0e1b\u0e23\u0e30\u0e01\u0e32\u0e28', '\u0e23\u0e35\u0e27\u0e34\u0e27'] },
-  { category: '\ud83d\uded12 \u0e23\u0e49\u0e32\u0e19\u0e04\u0e49\u0e32', channels: ['\u0e2a\u0e31\u0e48\u0e07\u0e07\u0e32\u0e19-\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08', '\u0e27\u0e34\u0e18\u0e35\u0e2a\u0e31\u0e48\u0e07\u0e07\u0e32\u0e19'] },
-  { category: '\ud83d\ude34 AFK', channels: ['\u0e1e\u0e31\u0e01\u0e1c\u0e48\u0e2d\u0e19'] }
+  {
+    category: '\ud83d\udd12 \u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e23\u0e49\u0e32\u0e19',
+    channels: [
+      { name: '\u0e2a\u0e16\u0e32\u0e19\u0e30\u0e23\u0e49\u0e32\u0e19', locked: true, emoji: '\ud83d\udfe2' },
+      { name: '\u0e2a\u0e21\u0e32\u0e0a\u0e34\u0e01', locked: true, emoji: '\ud83d\udc65' },
+      { name: '\u0e01\u0e33\u0e25\u0e31\u0e07\u0e1f\u0e32\u0e23\u0e4c\u0e21', locked: true, emoji: '\ud83d\udcbb' },
+      { name: '\u0e07\u0e32\u0e19\u0e40\u0e2a\u0e23\u0e47\u0e08\u0e41\u0e25\u0e49\u0e27', locked: true, emoji: '\ud83c\udf96\ufe0f' },
+      { name: '\u0e40\u0e1b\u0e34\u0e14\u0e23\u0e49\u0e32\u0e19\u0e21\u0e32\u0e41\u0e25\u0e49\u0e27', locked: true, emoji: '\ud83d\uddd3\ufe0f' }
+    ]
+  },
+  {
+    category: '\ud83d\udce3 \u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e23\u0e49\u0e32\u0e19',
+    channels: [
+      { name: '\u0e22\u0e34\u0e19\u0e14\u0e35\u0e15\u0e49\u0e2d\u0e19\u0e23\u0e31\u0e1a', emoji: '\ud83c\udf89' },
+      { name: '\u0e1b\u0e23\u0e30\u0e01\u0e32\u0e28', locked: true, emoji: '\ud83d\udce3' },
+      { name: '\u0e01\u0e0e\u0e40\u0e0b\u0e34\u0e23\u0e4c\u0e1f\u0e40\u0e27\u0e2d\u0e23\u0e4c', locked: true, emoji: '\u2705' },
+      { name: '\u0e41\u0e19\u0e30\u0e19\u0e33\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e19', locked: true, emoji: '\ud83c\udf81' },
+      { name: '\u0e41\u0e08\u0e49\u0e07\u0e25\u0e07\u0e07\u0e32\u0e19', locked: true, emoji: '\ud83d\udd14' },
+      { name: '\u0e41\u0e08\u0e49\u0e07\u0e1b\u0e34\u0e14\u0e07\u0e32\u0e19', locked: true, emoji: '\ud83d\udd14' },
+      { name: '\u0e23\u0e35\u0e27\u0e34\u0e08\u0e32\u0e01\u0e25\u0e39\u0e01\u0e04\u0e49\u0e32\u0e08\u0e23\u0e34\u0e07', emoji: '\u2b50' },
+      { name: '\u0e23\u0e27\u0e21\u0e25\u0e34\u0e07\u0e01\u0e4c', locked: true, emoji: '\ud83c\udf10' }
+    ]
+  },
+  {
+    category: '\ud83c\udfea \u0e23\u0e30\u0e1a\u0e1a\u0e23\u0e49\u0e32\u0e19',
+    channels: [
+      { name: '\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e15\u0e31\u0e27\u0e15\u0e19', emoji: '\u2705' },
+      { name: '\u0e08\u0e49\u0e32\u0e07\u0e07\u0e32\u0e19', emoji: '\ud83d\udc8e' },
+      { name: '\u0e15\u0e34\u0e14\u0e15\u0e48\u0e2d\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19', emoji: '\ud83d\udcd9' }
+    ]
+  },
+  {
+    category: '\ud83d\udcac \u0e41\u0e0a\u0e17 & \u0e1e\u0e39\u0e14\u0e04\u0e38\u0e22',
+    channels: [
+      { name: '\u0e2b\u0e49\u0e2d\u0e07\u0e41\u0e0a\u0e17', emoji: '\ud83d\udcac' }
+    ]
+  }
 ];
 
 async function setupServer(guild) {
   const created = [];
+  const everyone = guild.roles.everyone;
+
   for (const group of SERVER_LAYOUT) {
     let parent = guild.channels.cache.find(
       c => c.type === ChannelType.GuildCategory && c.name === group.category
@@ -611,17 +647,63 @@ async function setupServer(guild) {
       parent = await guild.channels.create({ name: group.category, type: ChannelType.GuildCategory });
       created.push(`category ${group.category}`);
     }
-    for (const name of group.channels) {
+
+    for (const item of group.channels) {
+      const name = typeof item === 'string' ? item : item.name;
+
+      // ข้ามถ้ามีห้องนี้อยู่แล้ว (เทียบแบบไม่สนใจ emoji นำหน้า)
       const exists = guild.channels.cache.find(
-        c => c.type === ChannelType.GuildText && c.name === name && c.parentId === parent.id
+        c => c.type === ChannelType.GuildText && c.parentId === parent.id &&
+             (c.name === name || c.name.endsWith(name) || c.name.includes(name))
       );
       if (exists) continue;
-      await guild.channels.create({ name, type: ChannelType.GuildText, parent: parent.id });
+
+      await guild.channels.create({
+        name,
+        type: ChannelType.GuildText,
+        parent: parent.id,
+        // ห้องที่ตั้ง locked: true -> สมาชิกทั่วไปอ่านได้อย่างเดียว
+        permissionOverwrites: (typeof item === 'object' && item.locked)
+          ? [
+              { id: everyone.id, deny: [PermissionFlagsBits.SendMessages] },
+              { id: client.user.id, allow: [PermissionFlagsBits.SendMessages, PermissionFlagsBits.ViewChannel] }
+            ]
+          : []
+      });
       created.push(`#${name}`);
     }
   }
+
   console.log(`Server structure ready (${created.length} created)`);
   return created;
+}
+
+// [SETUP] ลบห้องและหมวดหมู่ทั้งหมดที่บอทสร้าง (Server-Layout + หมวดตั๋ว + ห้อง tj-)
+async function deleteServer(guild) {
+  const removed = [];
+  const catNames = new Set(SERVER_LAYOUT.map(g => g.category));
+  catNames.add(TICKET_CATEGORY_NAME);
+  catNames.add('\ud83d\udd12 \u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e23\u0e49\u0e32\u0e19');
+  catNames.add('\ud83d\udce3 \u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e23\u0e49\u0e32\u0e19');
+  catNames.add('\ud83c\udfea \u0e23\u0e30\u0e1a\u0e1a\u0e23\u0e49\u0e32\u0e19');
+  catNames.add('\ud83d\udcac \u0e41\u0e0a\u0e17 & \u0e1e\u0e39\u0e14\u0e04\u0e38\u0e22');
+
+  const targets = guild.channels.cache.filter(c => {
+    if (c.type === ChannelType.GuildCategory) return catNames.has(c.name);
+    if (c.type === ChannelType.GuildText) {
+      if (c.name.startsWith('tj-')) return true;
+      return c.parentId && guild.channels.cache.get(c.parentId)?.name
+        && catNames.has(guild.channels.cache.get(c.parentId).name);
+    }
+    return false;
+  });
+
+  for (const ch of targets.values()) {
+    await ch.delete().catch(e => console.error(`Delete ${ch.name} failed:`, e.message));
+    removed.push(ch.name);
+  }
+  console.log(`Server cleanup done (${removed.length} removed)`);
+  return removed;
 }
 
 // --- ลงทะเบียนคำสั่งแบบเคลียร์ของเก่า ให้เหลืออันเดียว ---
@@ -648,11 +730,15 @@ async function registerSlashCommands() {
             {
               name: 'setup-shop',
               description: 'สร้างแผงหน้าร้าน Tamjai สำหรับจ้างงาน'
+            },
+            {
+              name: 'setup-delete',
+              description: 'ลบห้องและหมวดหมู่ทั้งหมดที่บอทสร้าง (ใช้ด้วยความระมัดระวัง)'
             }
           ]
         }
       );
-      console.log(`Successfully synced 3 commands for Guild: ${guildId}`);
+      console.log(`Successfully synced 4 commands for Guild: ${guildId}`);
     }
   } catch (error) {
     console.error('Failed to register commands:', error.message);
@@ -777,7 +863,19 @@ client.on('interactionCreate', async (interaction) => {
       return interaction.editReply({ content: '\u2705 \u0e22\u0e34\u0e19\u0e14\u0e35\u0e15\u0e49\u0e2d\u0e19\u0e23\u0e31\u0e1a! \u0e2b\u0e49\u0e2d\u0e07\u0e2a\u0e31\u0e48\u0e07\u0e07\u0e32\u0e19\u0e40\u0e1b\u0e34\u0e14\u0e43\u0e2b\u0e49\u0e04\u0e38\u0e13\u0e41\u0e25\u0e49\u0e27 \u0e44\u0e1b\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08\u0e44\u0e14\u0e49\u0e40\u0e25\u0e22' });
     }
 
-    // 0.2 /setup-server
+    // 0.2 /setup-delete ลบห้องทั้งหมด (แอดมินเท่านั้น)
+    if (interaction.isChatInputCommand() && interaction.commandName === 'setup-delete') {
+      const isAdmin = interaction.member.permissions.has(PermissionFlagsBits.ManageChannels);
+      if (!isAdmin) {
+        return interaction.reply({ content: '\u26d4 \u0e40\u0e09\u0e1e\u0e32\u0e30\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19\u0e40\u0e17\u0e48\u0e32\u0e19\u0e31\u0e49\u0e19\u0e17\u0e35\u0e48\u0e25\u0e1a\u0e44\u0e14\u0e49', ephemeral: true });
+      }
+      await interaction.deferReply({ ephemeral: true });
+      const removed = await deleteServer(interaction.guild);
+      const summary = removed.length ? removed.join('\n') : 'no channels matched';
+      return interaction.editReply({ content: `\ud83d\uddd1\ufe0f \u0e25\u0e1a\u0e40\u0e23\u0e35\u0e22\u0e1a\u0e23\u0e49\u0e2d\u0e22 (${removed.length})\n${summary}` });
+    }
+
+    // 0.3 /setup-server
     if (interaction.isChatInputCommand() && interaction.commandName === 'setup-server') {
       await interaction.deferReply({ ephemeral: true });
       const created = await setupServer(interaction.guild);
