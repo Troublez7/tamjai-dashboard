@@ -102,6 +102,9 @@ const SHOP_BANK = {
 // [SLIP] \u0e23\u0e39\u0e1b QR \u0e1e\u0e23\u0e49\u0e2d\u0e21\u0e40\u0e1e\u0e22\u0e4c\u0e23\u0e31\u0e1a\u0e40\u0e07\u0e34\u0e19\u0e02\u0e2d\u0e07\u0e23\u0e49\u0e32\u0e19 (\u0e27\u0e32\u0e07\u0e25\u0e34\u0e07\u0e01\u0e4c\u0e23\u0e39\u0e1b \u0e2b\u0e23\u0e37\u0e2d\u0e40\u0e2d\u0e32\u0e44\u0e1f\u0e25\u0e4c\u0e44\u0e27\u0e49\u0e43\u0e19 repo)
 const SHOP_QR_URL = process.env.SHOP_QR_URL || '';
 
+// [ROLE] รูปที่แสดงบนการ์ดต้อนรับ (วางลิงก์รูป หรือใช้ไฟล์ใน repo)
+const WELCOME_BANNER_URL = process.env.WELCOME_BANNER_URL || '';
+
 // [SLIP] \u0e0a\u0e48\u0e2d\u0e07\u0e17\u0e32\u0e07\u0e17\u0e23\u0e39\u0e21\u0e31\u0e19\u0e19\u0e35\u0e49 (\u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e41\u0e2a\u0e14\u0e07\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25 \u2014 \u0e01\u0e32\u0e23\u0e15\u0e23\u0e27\u0e08\u0e2a\u0e25\u0e34\u0e1b\u0e43\u0e0a\u0e49 EasySlip \u0e01\u0e31\u0e1a\u0e2a\u0e25\u0e34\u0e1b\u0e18\u0e19\u0e32\u0e04\u0e32\u0e23)
 const SHOP_TRUEMONEY = {
   label: 'TrueMoney Wallet',
@@ -121,6 +124,8 @@ function buildVerifyPanel() {
       '\u0e01\u0e14\u0e1b\u0e38\u0e48\u0e21\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14\u0e2a\u0e34\u0e17\u0e18\u0e34\u0e4c\u0e2a\u0e21\u0e32\u0e0a\u0e34\u0e01 \u0e41\u0e25\u0e49\u0e27\u0e2b\u0e49\u0e2d\u0e07\u0e2a\u0e31\u0e48\u0e07\u0e07\u0e32\u0e19\u0e08\u0e30\u0e1b\u0e23\u0e32\u0e01\u0e0f\u0e43\u0e2b\u0e49\u0e40\u0e2b\u0e47\u0e19\u0e17\u0e31\u0e19\u0e17\u0e35'
     )
     .setFooter({ text: 'Tamjai Shop \u2022 \u0e01\u0e14\u0e1b\u0e38\u0e48\u0e21\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e23\u0e34\u0e48\u0e21\u0e43\u0e0a\u0e49\u0e07\u0e32\u0e19' });
+
+  if (WELCOME_BANNER_URL) embed.setImage(WELCOME_BANNER_URL);
 
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
@@ -616,24 +621,47 @@ const SERVER_LAYOUT = [
 
 async function setupServer(guild) {
   const created = [];
-  const everyone = guild.roles.everyone;
+  const role = guild.roles.cache.find(r => r.name === CUSTOMER_ROLE_NAME);
+
+  if (!role) {
+    console.warn(`Role ${CUSTOMER_ROLE_NAME} not found - channels will be hidden from everyone`);
+  }
+
+  // สิทธิ์มาตรฐาน: ซ่อนจาก @everyone, ให้เฉพาะยศ Customer (+ บอท)
+  const baseOverwrites = (extra = []) => {
+    const ow = [
+      { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+      { id: client.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ManageChannels] }
+    ];
+    if (role) {
+      ow.push({ id: role.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory] });
+    }
+    return ow.concat(extra);
+  };
 
   for (const group of SERVER_LAYOUT) {
     let parent = guild.channels.cache.find(
       c => c.type === ChannelType.GuildCategory && c.name === group.category
     );
     if (!parent) {
-      parent = await guild.channels.create({ name: group.category, type: ChannelType.GuildCategory });
+      parent = await guild.channels.create({
+        name: group.category,
+        type: ChannelType.GuildCategory,
+        permissionOverwrites: baseOverwrites()
+      });
       created.push(`category ${group.category}`);
+    } else {
+      // หมวดที่มีอยู่แล้ว: อัปเดตสิทธิ์ให้ตรงกัน
+      await parent.permissionOverwrites.set(baseOverwrites()).catch(() => {});
     }
 
     for (const item of group.channels) {
       const name = typeof item === 'string' ? item : item.name;
+      const locked = typeof item === 'object' && item.locked;
 
-      // ข้ามถ้ามีห้องนี้อยู่แล้ว (เทียบแบบไม่สนใจ emoji นำหน้า)
       const exists = guild.channels.cache.find(
         c => c.type === ChannelType.GuildText && c.parentId === parent.id &&
-             (c.name === name || c.name.endsWith(name) || c.name.includes(name))
+             (c.name === name || c.name.includes(name))
       );
       if (exists) continue;
 
@@ -641,17 +669,21 @@ async function setupServer(guild) {
         name,
         type: ChannelType.GuildText,
         parent: parent.id,
-        // ห้องที่ตั้ง locked: true -> สมาชิกทั่วไปอ่านได้อย่างเดียว
-        permissionOverwrites: (typeof item === 'object' && item.locked)
-          ? [
-              { id: everyone.id, deny: [PermissionFlagsBits.SendMessages] },
-              { id: client.user.id, allow: [PermissionFlagsBits.SendMessages, PermissionFlagsBits.ViewChannel] }
-            ]
-          : []
+        permissionOverwrites: baseOverwrites(
+          locked
+            ? [{ id: role ? role.id : guild.roles.everyone.id, deny: [PermissionFlagsBits.SendMessages] }]
+            : []
+        )
       });
       created.push(`#${name}`);
     }
   }
+
+  // ซ่อนหมวดตั๋วจาก @everyone ด้วย (ตั๋วเห็นเฉพาะเจ้าของอยู่แล้ว)
+  const ticketCat = guild.channels.cache.find(
+    c => c.type === ChannelType.GuildCategory && c.name === TICKET_CATEGORY_NAME
+  );
+  if (ticketCat) await ticketCat.permissionOverwrites.set(baseOverwrites()).catch(() => {});
 
   console.log(`Server structure ready (${created.length} created)`);
   return created;
