@@ -105,6 +105,22 @@ const SHOP_QR_URL = process.env.SHOP_QR_URL || '';
 // [ROLE] รูปที่แสดงบนการ์ดต้อนรับ (วางลิงก์รูป หรือใช้ไฟล์ใน repo)
 const WELCOME_BANNER_URL = process.env.WELCOME_BANNER_URL || '';
 
+// ทำความสะอาดลิงก์: ตัด < > และช่องว่างที่ติดมาจากการคัดลอกใน Discord
+function cleanUrl(raw) {
+  const v = String(raw || '').trim().replace(/^<+/, '').replace(/>+$/, '').trim();
+  try {
+    const u = new URL(v);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : '';
+  } catch {
+    return '';
+  }
+}
+
+const WELCOME_BANNER = cleanUrl(WELCOME_BANNER_URL);
+const SHOP_QR = cleanUrl(SHOP_QR_URL);
+if (WELCOME_BANNER_URL && !WELCOME_BANNER) console.warn('WELCOME_BANNER_URL is not a valid URL - banner skipped');
+if (SHOP_QR_URL && !SHOP_QR) console.warn('SHOP_QR_URL is not a valid URL - QR skipped');
+
 // [SLIP] \u0e0a\u0e48\u0e2d\u0e07\u0e17\u0e32\u0e07\u0e17\u0e23\u0e39\u0e21\u0e31\u0e19\u0e19\u0e35\u0e49 (\u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e41\u0e2a\u0e14\u0e07\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25 \u2014 \u0e01\u0e32\u0e23\u0e15\u0e23\u0e27\u0e08\u0e2a\u0e25\u0e34\u0e1b\u0e43\u0e0a\u0e49 EasySlip \u0e01\u0e31\u0e1a\u0e2a\u0e25\u0e34\u0e1b\u0e18\u0e19\u0e32\u0e04\u0e32\u0e23)
 const SHOP_TRUEMONEY = {
   label: 'TrueMoney Wallet',
@@ -126,7 +142,7 @@ function buildVerifyPanel() {
     )
     .setFooter({ text: 'Tamjai Shop \u2022 \u0e01\u0e14\u0e1b\u0e38\u0e48\u0e21\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e23\u0e34\u0e48\u0e21\u0e43\u0e0a\u0e49\u0e07\u0e32\u0e19' });
 
-  if (WELCOME_BANNER_URL) embed.setImage(WELCOME_BANNER_URL);
+  if (WELCOME_BANNER) embed.setImage(WELCOME_BANNER);
 
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
