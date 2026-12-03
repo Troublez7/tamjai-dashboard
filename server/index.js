@@ -105,8 +105,8 @@ const SHOP_QR_URL = process.env.SHOP_QR_URL || '';
 // [SLIP] \u0e0a\u0e48\u0e2d\u0e07\u0e17\u0e32\u0e07\u0e17\u0e23\u0e39\u0e21\u0e31\u0e19\u0e19\u0e35\u0e49 (\u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e41\u0e2a\u0e14\u0e07\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25 \u2014 \u0e01\u0e32\u0e23\u0e15\u0e23\u0e27\u0e08\u0e2a\u0e25\u0e34\u0e1b\u0e43\u0e0a\u0e49 EasySlip \u0e01\u0e31\u0e1a\u0e2a\u0e25\u0e34\u0e1b\u0e18\u0e19\u0e32\u0e04\u0e32\u0e23)
 const SHOP_TRUEMONEY = {
   label: 'TrueMoney Wallet',
-  accountNumber: '0810394483',
-  accountName: '\u0e01\u0e23\u0e38\u0e21\u0e19\u0e35\u0e48 \u0e27\u0e2d\u0e40\u0e25\u0e47\u0e17'
+  accountNumber: '081-039-4483',
+  accountName: '\u0e19\u0e32\u0e22 \u0e42\u0e0a\u0e15\u0e34\u0e1e\u0e31\u0e12\u0e19\u0e4c \u0e08\u0e36\u0e07\u0e40\u0e08\u0e23\u0e34\u0e0d\u0e01\u0e34\u0e08'
 };
 
 // [ROLE] ยศลูกค้า + ปุ่มรับยศที่ห้องต้อนรับ
@@ -250,7 +250,16 @@ function buildPaymentCard(orderCode, pkg) {
       { name: '\ud83d\udce6 \u0e41\u0e1e\u0e47\u0e01\u0e40\u0e01\u0e08', value: pkg.name, inline: true },
       { name: '\ud83c\udfaf \u0e40\u0e1b\u0e49\u0e32\u0e2b\u0e21\u0e32\u0e22', value: formatTarget(pkg.metric, pkg.target), inline: true },
       { name: '\ud83d\udcb0 \u0e22\u0e2d\u0e14\u0e0a\u0e33\u0e23\u0e30', value: `${target} \u0e1a\u0e32\u0e17`, inline: true },
-      { name: '\ud83c\udfe6 \u0e42\u0e2d\u0e19\u0e40\u0e02\u0e49\u0e32', value: `${SHOP_BANK.bankName} ${SHOP_BANK.accountNumber}\n${SHOP_BANK.accountName}`, inline: false },
+      {
+        name: '\ud83c\udfe6 \u0e42\u0e19\u0e40\u0e02\u0e49\u0e32\u0e18\u0e19\u0e32\u0e04\u0e32\u0e23',
+        value: `${SHOP_BANK.bankName} ( ${SHOP_BANK.accountNumber} )\n${SHOP_BANK.accountName}`,
+        inline: false
+      },
+      {
+        name: '\ud83d\udcf1 \u0e42\u0e19\u0e40\u0e02\u0e49\u0e32 TrueMoney',
+        value: `TrueMoney ( ${SHOP_TRUEMONEY.accountNumber} )\n${SHOP_TRUEMONEY.accountName}`,
+        inline: false
+      },
       {
         name: '\ud83d\udccc \u0e27\u0e34\u0e18\u0e35\u0e0a\u0e33\u0e23\u0e30\u0e40\u0e07\u0e34\u0e19',
         value: '1. \u0e2a\u0e41\u0e01\u0e19 QR \u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e14\u0e49\u0e27\u0e22\u0e41\u0e2d\u0e1b\u0e18\u0e19\u0e32\u0e04\u0e32\u0e23\n2. \u0e42\u0e2d\u0e19\u0e08\u0e33\u0e19\u0e27\u0e19\u0e40\u0e17\u0e48\u0e32\u0e22\u0e2d\u0e14\u0e14\u0e49\u0e32\u0e19\u0e1a\u0e19\n3. \u0e41\u0e19\u0e1a\u0e23\u0e39\u0e1b\u0e2a\u0e25\u0e34\u0e1b\u0e43\u0e19\u0e2b\u0e49\u0e2d\u0e07\u0e19\u0e35\u0e49\u0e44\u0e14\u0e49\u0e40\u0e25\u0e22',
@@ -481,7 +490,7 @@ function createControlPanel(orderCode, pkgName, targetText) {
     .setDescription('ระบบฟาร์ม Macro กำลังดำเนินการ (ปลอดภัย 100% ไร้สคริปต์)')
     .addFields(
       { name: '📦 แพ็กเกจ', value: pkgName, inline: true },
-      { name: '🎯 เป้าหมาย', value: targetText, inline: true },
+      { name: '🎯 คำสั่งซื้อ', value: targetText, inline: true },
       { name: '📊 สถานะ', value: '🟢 ฟาร์มปกติ (Active)', inline: true },
       { name: '⏸️ สิทธิ์การพัก', value: 'โควตาพักได้ 3 ครั้ง (ไม่เกิน 24 ชม.)', inline: false }
     )
