@@ -108,6 +108,9 @@ const WELCOME_BANNER_URL = process.env.WELCOME_BANNER_URL || '';
 // [SHOP] รูปที่แสดงบนแผงร้าน (setup-shop)
 const SHOP_BANNER_URL = process.env.SHOP_BANNER_URL || '';
 
+// [ADM] รูปที่แสดงบนแผงติดต่อแอดมิน (setup-admticket)
+const ADM_BANNER_URL = process.env.ADM_BANNER_URL || '';
+
 // ทำความสะอาดลิงก์: ตัด < > และช่องว่างที่ติดมาจากการคัดลอกใน Discord
 function cleanUrl(raw) {
   const v = String(raw || '').trim().replace(/^<+/, '').replace(/>+$/, '').trim();
@@ -121,9 +124,11 @@ function cleanUrl(raw) {
 
 const WELCOME_BANNER = cleanUrl(WELCOME_BANNER_URL);
 const SHOP_BANNER = cleanUrl(SHOP_BANNER_URL);
+const ADM_BANNER = cleanUrl(ADM_BANNER_URL);
 const SHOP_QR = cleanUrl(SHOP_QR_URL);
 if (WELCOME_BANNER_URL && !WELCOME_BANNER) console.warn('WELCOME_BANNER_URL is not a valid URL - banner skipped');
 if (SHOP_BANNER_URL && !SHOP_BANNER) console.warn('SHOP_BANNER_URL is not a valid URL - shop banner skipped');
+if (ADM_BANNER_URL && !ADM_BANNER) console.warn('ADM_BANNER_URL is not a valid URL - adm banner skipped');
 if (SHOP_QR_URL && !SHOP_QR) console.warn('SHOP_QR_URL is not a valid URL - QR skipped');
 
 // [SLIP] \u0e0a\u0e48\u0e2d\u0e07\u0e17\u0e32\u0e07\u0e17\u0e23\u0e39\u0e21\u0e31\u0e19\u0e19\u0e35\u0e49 (\u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e41\u0e2a\u0e14\u0e07\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25 \u2014 \u0e01\u0e32\u0e23\u0e15\u0e23\u0e27\u0e08\u0e2a\u0e25\u0e34\u0e1b\u0e43\u0e0a\u0e49 EasySlip \u0e01\u0e31\u0e1a\u0e2a\u0e25\u0e34\u0e1b\u0e18\u0e19\u0e32\u0e04\u0e32\u0e23)
@@ -186,10 +191,27 @@ function buildOpenTicketPanel() {
       .setCustomId(TICKET_OPEN_BUTTON_ID)
       .setLabel('\u0e40\u0e1b\u0e34\u0e14\u0e15\u0e31\u0e4b\u0e27')
       .setStyle(ButtonStyle.Secondary)
-      .setEmoji('\ud83c\udf9f\ufe0f'),
+      .setEmoji('\ud83c\udf9f\ufe0f')
+  );
+  return { embeds: [embed], components: [row] };
+}
+
+function buildAdminTicketPanel() {
+  const embed = new EmbedBuilder()
+    .setColor('#FFFFFF')
+    .setTitle('\ud83d\udcd9 \u0e15\u0e34\u0e14\u0e15\u0e48\u0e2d\u0e41\u0e14\u0e21\u0e34\u0e19')
+    .setDescription(
+      '\u0e2a\u0e2d\u0e1a\u0e16\u0e32\u0e21\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25 \u0e2b\u0e23\u0e37\u0e2d\u0e41\u0e08\u0e49\u0e07\u0e1b\u0e31\u0e0d\u0e2b\u0e32\u0e01\u0e32\u0e23\u0e43\u0e0a\u0e49\u0e07\u0e32\u0e19\n\n' +
+      '\u0e01\u0e14\u0e1b\u0e38\u0e48\u0e21\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14\u0e2b\u0e49\u0e2d\u0e07\u0e2a\u0e2d\u0e1a\u0e16\u0e32\u0e21\u0e2a\u0e48\u0e27\u0e19\u0e15\u0e31\u0e27'
+    )
+    .setFooter({ text: 'Tamjai Shop' });
+
+  if (ADM_BANNER) embed.setImage(ADM_BANNER);
+
+  const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(ADMIN_TICKET_BUTTON_ID)
-      .setLabel('\u0e15\u0e34\u0e14\u0e15\u0e48\u0e2d\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19')
+      .setLabel('\u0e15\u0e34\u0e14\u0e15\u0e48\u0e2d\u0e41\u0e14\u0e21\u0e34\u0e19')
       .setStyle(ButtonStyle.Secondary)
       .setEmoji('\ud83d\udcd9')
   );
@@ -807,11 +829,15 @@ async function registerSlashCommands() {
             {
               name: 'setup-dticket',
               description: 'ลบห้องตั๋วทั้งหมด (tj-xxxx)'
+            },
+            {
+              name: 'setup-admticket',
+              description: '\u0e2a\u0e23\u0e49\u0e32\u0e07\u0e41\u0e1c\u0e07\u0e15\u0e34\u0e14\u0e15\u0e48\u0e2d\u0e41\u0e2d\u0e14\u0e21\u0e34\u0e19 (\u0e1b\u0e38\u0e48\u0e21\u0e40\u0e1b\u0e34\u0e14\u0e15\u0e31\u0e4b\u0e27 adm-xxxx)'
             }
           ]
         }
       );
-      console.log(`Successfully synced 5 commands for Guild: ${guildId}`);
+      console.log(`Successfully synced 6 commands for Guild: ${guildId}`);
     }
   } catch (error) {
     console.error('Failed to register commands:', error.message);
