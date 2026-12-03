@@ -1324,6 +1324,12 @@ client.on('interactionCreate', async (interaction) => {
         });
       }
     }
+        // --- /setup-admticket ---
+    if (interaction.isChatInputCommand() && interaction.commandName === 'setup-admticket') {
+      await interaction.deferReply({ ephemeral: true });
+      await interaction.channel.send(buildAdminTicketPanel());
+      return interaction.editReply({ content: '✅ สร้างแผงติดต่อแอดมินเรียบร้อย' });
+    }
 
   } catch (err) {
     console.error('Interaction error:', err);
